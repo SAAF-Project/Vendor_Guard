@@ -1,5 +1,6 @@
 import argparse
 import concurrent.futures
+from datetime import date
 from pathlib import Path
 
 from agents.orchestrator import build_vendor_profile, determine_frameworks
@@ -7,6 +8,7 @@ from agents.security_agent import run_security_agent
 from agents.resilience_agent import run_resilience_agent
 from agents.gov_baseline_agent import run_gov_baseline_agent
 from agents.ai_trust_agent import run_ai_trust_agent
+from agents.document_validity_agent import run_document_validity_agent
 from synthesizer.synthesizer import aggregate_findings, compute_rag_scorecard
 from synthesizer.scorecard import write_scorecard, write_gap_register
 from synthesizer.memo import write_audit_memo
@@ -39,12 +41,14 @@ def run_pipeline(
     agents_to_run = determine_frameworks(profile)
     print(f"Running agents: {agents_to_run}")
 
+    today = date.today()
     all_findings: list[Finding] = []
     with concurrent.futures.ThreadPoolExecutor() as executor:
         futures = {
             executor.submit(AGENT_MAP[name], vendor_docs): name
             for name in agents_to_run
         }
+        futures[executor.submit(run_document_validity_agent, vendor_docs, today)] = "document_validity"
         for future in concurrent.futures.as_completed(futures):
             name = futures[future]
             findings = future.result()
