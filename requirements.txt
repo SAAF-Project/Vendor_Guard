@@ -21,3 +21,6 @@ claude-agent-sdk>=0.0.10
 # CVE-2025-53365/53366/66416. Floor-pinned directly so pip's resolver
 # picks a patched version even if the SDK's own constraint is looser.
 mcp>=1.23.0
+# Transitive through mcp. python-multipart < 0.0.27 carries CVE-2026-42561.
+# Floor-pinned directly so pip-audit CI stays green when mcp's constraint lags.
+python-multipart>=0.0.27
