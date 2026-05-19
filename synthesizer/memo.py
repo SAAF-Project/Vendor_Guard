@@ -57,7 +57,7 @@ def draft_memo_text(
     client = anthropic.Anthropic()
     message = client.messages.create(
         model=MODEL,
-        max_tokens=2048,
+        max_tokens=8192,
         messages=[{"role": "user", "content": prompt}],
     )
     return message.content[0].text
