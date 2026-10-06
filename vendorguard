@@ -6,6 +6,7 @@
 #                                    run on your own documents (arguments go to main.py)
 #   vendorguard --backend claude-code   sign in with your own Claude account (Claude Code)
 #   vendorguard --backend api        use ANTHROPIC_API_KEY
+#   vendorguard web [--port 8765]    open the local web UI: upload, start, watch progress
 #   vendorguard test                 run the offline test suite (no API key, no network)
 #   vendorguard help                 show this help
 set -euo pipefail
@@ -21,7 +22,7 @@ REPO="$(cd -P "$(dirname "$SOURCE")" && pwd)"
 PYTHON="$REPO/.venv/bin/python"
 
 usage() {
-    sed -n '2,10p' "$REPO/vendorguard" | sed 's/^# \{0,1\}//'
+    sed -n '2,11p' "$REPO/vendorguard" | sed 's/^# \{0,1\}//'
 }
 
 if [ ! -x "$PYTHON" ]; then
@@ -40,6 +41,10 @@ case "${1:-}" in
         shift
         cd "$REPO"
         exec "$PYTHON" -m pytest tests/ -p no:cacheprovider "$@"
+        ;;
+    web)
+        shift
+        exec "$PYTHON" "$REPO/webui/server.py" "$@"
         ;;
 esac
 

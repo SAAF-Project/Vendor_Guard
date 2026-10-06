@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vendor Guard</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2433; --muted: #5d6779; --line: #dfe3ea;
+    --accent: #2f5bd3; --accent-soft: #e6ecfb;
+    --ok: #1f8a4c; --ok-soft: #e3f4ea; --warn: #b7791f; --warn-soft: #fbf1df;
+    --bad: #c0392b; --bad-soft: #fbe7e5; --idle: #9aa3b2;
+    --radius: 12px; --shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #11141a; --panel: #1a1f28; --ink: #e6e9ef; --muted: #9aa3b2; --line: #2c3340;
+      --accent: #7a9cff; --accent-soft: #212c48;
+      --ok: #4cc382; --ok-soft: #173326; --warn: #e3b05a; --warn-soft: #382c16;
+      --bad: #ff7b6e; --bad-soft: #3d1f1c; --idle: #5d6779;
+      --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { padding: 20px 16px 8px; max-width: 1100px; margin: 0 auto; }
+  header h1 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  header p { margin: 4px 0 0; color: var(--muted); }
+  main { max-width: 1100px; margin: 0 auto; padding: 8px 16px 48px; display: grid; gap: 16px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+           box-shadow: var(--shadow); padding: 18px; }
+  .panel h2 { margin: 0 0 12px; font-size: 16px; }
+  .hidden { display: none !important; }
+
+  /* Upload */
+  .drops { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 700px) { .drops { grid-template-columns: 1fr; } }
+  .drop { border: 1.5px dashed var(--line); border-radius: 10px; padding: 16px; cursor: pointer;
+          transition: border-color .15s, background .15s; min-height: 120px; }
+  .drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-soft); }
+  .drop strong { display: block; }
+  .drop small { color: var(--muted); }
+  .drop ul { list-style: none; margin: 10px 0 0; padding: 0; font-size: 13px; }
+  .drop li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0;
+             border-top: 1px solid var(--line); }
+  .drop li button { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 13px; }
+  .drop input { display: none; }
+  .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 14px; }
+  .controls label { color: var(--muted); font-size: 14px; }
+  select, button.primary { font: inherit; border-radius: 8px; padding: 8px 12px; }
+  select { border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
+  button.primary { border: 0; background: var(--accent); color: #fff; font-weight: 600; padding: 9px 22px; cursor: pointer; }
+  button.primary:disabled { opacity: .45; cursor: not-allowed; }
+  .samples { border: 0; background: none; color: var(--accent); cursor: pointer; font: inherit; padding: 0; }
+  .error { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: var(--bad-soft); color: var(--bad); }
+
+  /* Pipeline */
+  .flow { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; align-items: center; }
+  @media (max-width: 860px) { .flow { grid-template-columns: 1fr; } .col .arrow { display: none; } }
+  .col { display: grid; gap: 8px; position: relative; }
+  .node { border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--panel);
+          position: relative; transition: border-color .2s, background .2s; min-height: 64px; }
+  .node .name { font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 6px; }
+  .node .sub { color: var(--muted); font-size: 12px; }
+  .node .meta { font-size: 12px; margin-top: 4px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--idle); flex: none; }
+  .node.running { border-color: var(--accent); background: var(--accent-soft); }
+  .node.running .dot { background: var(--accent); animation: pulse 1.1s ease-in-out infinite; }
+  .node.done { border-color: var(--ok); }
+  .node.done .dot { background: var(--ok); }
+  .node.error { border-color: var(--bad); background: var(--bad-soft); }
+  .node.error .dot { background: var(--bad); }
+  .node.skipped { opacity: .45; border-style: dashed; }
+  @keyframes pulse { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.6); opacity: .5; } }
+  @media (prefers-reduced-motion: reduce) { .node.running .dot { animation: none; } }
+  .col:not(:last-child) .arrow { position: absolute; right: -12px; top: 50%; width: 10px; height: 2px;
+                                  background: var(--line); }
+  .status-line { margin-top: 14px; color: var(--muted); font-size: 14px; }
+
+  /* Results */
+  .notice { padding: 10px 12px; border-radius: 8px; background: var(--warn-soft); color: var(--ink);
+            border-left: 4px solid var(--warn); font-size: 14px; margin-bottom: 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  td.num { font-variant-numeric: tabular-nums; }
+  .rag { display: inline-block; padding: 2px 10px; border-radius: 999px; font-weight: 600; font-size: 12px; }
+  .rag.Red { background: var(--bad-soft); color: var(--bad); }
+  .rag.Amber { background: var(--warn-soft); color: var(--warn); }
+  .rag.Green { background: var(--ok-soft); color: var(--ok); }
+  .downloads { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .downloads a { border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; color: var(--accent);
+                 text-decoration: none; font-size: 14px; }
+  .downloads a:hover { background: var(--accent-soft); }
+  .table-wrap { overflow-x: auto; }
+  details { margin-top: 14px; }
+  summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+  pre { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px;
+        font-size: 12px; max-height: 260px; overflow: auto; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Vendor Guard</h1>
+  <p>Third-party risk assessment against ISO 27001, NIS2, CBW, DORA, BIO2 and the EU AI Act. Runs locally; documents go only to Claude.</p>
+</header>
+
+<main>
+  <section class="panel" id="upload-panel">
+    <h2>1 · Vendor documents</h2>
+    <div class="drops">
+      <label class="drop" id="drop-q">
+        <strong>Questionnaire</strong>
+        <small>One file: PDF, DOCX, XLSX or TXT</small>
+        <input type="file" id="file-q" accept=".pdf,.docx,.xlsx,.txt">
+        <ul id="list-q"></ul>
+      </label>
+      <label class="drop" id="drop-d">
+        <strong>Supporting documents</strong>
+        <small>SOC 2 reports, ISO certificates, DORA self-assessments… (optional, multiple)</small>
+        <input type="file" id="file-d" accept=".pdf,.docx,.xlsx,.txt" multiple>
+        <ul id="list-d"></ul>
+      </label>
+    </div>
+    <div class="controls">
+      <label for="backend">Reach Claude via</label>
+      <select id="backend">
+        <option value="claude-code">My Claude account (Claude Code)</option>
+        <option value="api">Anthropic API key</option>
+      </select>
+      <button class="primary" id="start" disabled>Start assessment</button>
+      <button class="samples" id="samples" type="button">Use sample documents</button>
+    </div>
+    <div class="error hidden" id="upload-error"></div>
+  </section>
+
+  <section class="panel hidden" id="pipeline-panel">
+    <h2>2 · Assessment in progress</h2>
+    <div class="flow">
+      <div class="col"><div class="node" data-stage="documents"><div class="name"><span class="dot"></span>Documents</div><div class="sub">Parse &amp; label</div><div class="meta"></div></div><span class="arrow"></span></div>
+      <div class="col"><div class="node" data-stage="profile"><div class="name"><span class="dot"></span>Vendor profile</div><div class="sub">Orchestrator · routing</div><div class="meta"></div></div><span class="arrow"></span></div>
+      <div class="col" style="grid-column: span 2">
+        <div class="node" data-stage="security"><div class="name"><span class="dot"></span>Security</div><div class="sub">ISO 27001 · NIS2 · CBW</div><div class="meta"></div></div>
+        <div class="node" data-stage="resilience"><div class="name"><span class="dot"></span>Resilience</div><div class="sub">DORA</div><div class="meta"></div></div>
+        <div class="node" data-stage="gov_baseline"><div class="name"><span class="dot"></span>Government baseline</div><div class="sub">BIO2</div><div class="meta"></div></div>
+        <div class="node" data-stage="ai_trust"><div class="name"><span class="dot"></span>AI trust</div><div class="sub">EU AI Act · ALTAI · EC Ethics</div><div class="meta"></div></div>
+        <div class="node" data-stage="document_validity"><div class="name"><span class="dot"></span>Document validity</div><div class="sub">Certificate &amp; report currency</div><div class="meta"></div></div>
+        <span class="arrow"></span>
+      </div>
+      <div class="col"><div class="node" data-stage="scorecard"><div class="name"><span class="dot"></span>Scorecard</div><div class="sub">RAG per framework</div><div class="meta"></div></div><span class="arrow"></span></div>
+      <div class="col">
+        <div class="node" data-stage="memo"><div class="name"><span class="dot"></span>Audit memo</div><div class="sub">Draft narrative</div><div class="meta"></div></div>
+        <div class="node" data-stage="outputs"><div class="name"><span class="dot"></span>Outputs</div><div class="sub">XLSX · DOCX · CSV · HTML</div><div class="meta"></div></div>
+      </div>
+    </div>
+    <div class="status-line" id="status-line">Starting…</div>
+    <div class="error hidden" id="run-error"></div>
+    <details><summary>Event log</summary><pre id="log"></pre></details>
+  </section>
+
+  <section class="panel hidden" id="results-panel">
+    <h2>3 · Results</h2>
+    <div class="notice">AI-assisted draft. Findings, ratings and narrative were generated by a language model and must be reviewed by a qualified auditor before any reliance or distribution.</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Framework</th><th>Rating</th><th>Controls</th><th>Gaps</th><th>Critical</th><th>High</th><th>Partial</th></tr></thead>
+        <tbody id="score-body"></tbody>
+      </table>
+    </div>
+    <p id="result-summary" class="status-line"></p>
+    <div class="downloads" id="downloads"></div>
+    <div class="controls"><button class="primary" id="again" type="button">New assessment</button></div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const TOKEN = "__VG_TOKEN__";
+  const $ = (id) => document.getElementById(id);
+  const state = { q: null, docs: [], runId: null, next: 0, timers: {}, poll: null };
+  const AGENT_STAGES = ["security", "resilience", "gov_baseline", "ai_trust", "document_validity"];
+  const api = (path, opts = {}) =>
+    fetch(path, { ...opts, headers: { "X-VG-Token": TOKEN, ...(opts.headers || {}) } });
+
+  // ---------- upload ----------
+  function renderList(listEl, files, onRemove) {
+    listEl.replaceChildren(...files.map((f, i) => {
+      const li = document.createElement("li");
+      const name = document.createElement("span");
+      name.textContent = `${f.name} (${Math.max(1, Math.round(f.size / 1024))} KB)`;
+      const rm = document.createElement("button");
+      rm.type = "button"; rm.textContent = "remove";
+      rm.addEventListener("click", (e) => { e.preventDefault(); onRemove(i); });
+      li.append(name, rm);
+      return li;
+    }));
+  }
+  function refresh() {
+    renderList($("list-q"), state.q ? [state.q] : [], () => { state.q = null; refresh(); });
+    renderList($("list-d"), state.docs, (i) => { state.docs.splice(i, 1); refresh(); });
+    $("start").disabled = !state.q;
+  }
+  function wireDrop(dropId, inputId, onFiles) {
+    const drop = $(dropId), input = $(inputId);
+    input.addEventListener("change", () => { onFiles([...input.files]); input.value = ""; });
+    drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
+    drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+    drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); onFiles([...e.dataTransfer.files]); });
+  }
+  wireDrop("drop-q", "file-q", (files) => { if (files[0]) { state.q = files[0]; refresh(); } });
+  wireDrop("drop-d", "file-d", (files) => { state.docs.push(...files); refresh(); });
+
+  $("samples").addEventListener("click", async () => {
+    showError("upload-error", "");
+    try {
+      const res = await api("/api/samples");
+      if (!res.ok) throw new Error((await res.json()).error);
+      const samples = await res.json();
+      const toFile = (s) => new File([s.text], s.name, { type: "text/plain" });
+      state.q = toFile(samples.questionnaire);
+      state.docs = samples.docs.map(toFile);
+      refresh();
+    } catch (err) { showError("upload-error", `Could not load samples: ${err.message}`); }
+  });
+
+  function showError(id, msg) { const el = $(id); el.textContent = msg; el.classList.toggle("hidden", !msg); }
+
+  api("/api/config").then((r) => r.json()).then((cfg) => {
+    const sel = $("backend");
+    if (!cfg.sdk_installed) sel.querySelector('[value="claude-code"]').textContent += " (SDK not installed)";
+    if (!cfg.api_key_set) sel.querySelector('[value="api"]').textContent += " (no key set)";
+    if (!cfg.sdk_installed && cfg.api_key_set) sel.value = "api";
+  }).catch(() => {});
+
+  $("start").addEventListener("click", async () => {
+    showError("upload-error", "");
+    const form = new FormData();
+    form.append("questionnaire", state.q, state.q.name);
+    state.docs.forEach((d) => form.append("docs", d, d.name));
+    form.append("backend", $("backend").value);
+    $("start").disabled = true;
+    try {
+      const res = await api("/api/runs", { method: "POST", body: form });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      beginRun(data.id);
+    } catch (err) { showError("upload-error", err.message); $("start").disabled = false; }
+  });
+
+  // ---------- pipeline ----------
+  const node = (stage) => document.querySelector(`.node[data-stage="${stage}"]`);
+  function setNode(stage, status, meta) {
+    const el = node(stage);
+    if (!el) return;
+    el.classList.remove("running", "done", "error", "skipped");
+    if (status) el.classList.add(status);
+    if (meta !== undefined) el.querySelector(".meta").textContent = meta;
+  }
+  function startTimer(stage) {
+    const t0 = Date.now();
+    clearInterval(state.timers[stage]);
+    state.timers[stage] = setInterval(() => {
+      const s = Math.round((Date.now() - t0) / 1000);
+      setNode(stage, "running", `working… ${s}s`);
+    }, 1000);
+    setNode(stage, "running", "working…");
+  }
+  function stopTimer(stage) { clearInterval(state.timers[stage]); delete state.timers[stage]; }
+  function stopAllTimers() { Object.keys(state.timers).forEach(stopTimer); }
+
+  function resetPipeline() {
+    document.querySelectorAll(".node").forEach((el) => { el.className = "node"; el.querySelector(".meta").textContent = ""; });
+    $("log").textContent = "";
+    showError("run-error", "");
+    $("status-line").textContent = "Starting…";
+  }
+
+  function beginRun(id) {
+    state.runId = id; state.next = 0;
+    resetPipeline();
+    $("upload-panel").classList.add("hidden");
+    $("results-panel").classList.add("hidden");
+    $("pipeline-panel").classList.remove("hidden");
+    state.poll = setInterval(poll, 1000);
+    poll();
+  }
+
+  async function poll() {
+    try {
+      const res = await api(`/api/runs/${state.runId}?since=${state.next}`);
+      const data = await res.json();
+      data.events.forEach(handle);
+      state.next = data.next;
+      if (data.status !== "running") clearInterval(state.poll);
+    } catch (err) { $("status-line").textContent = `Lost connection to Vendor Guard (${err.message}). Is it still running?`; }
+  }
+
+  function log(ev) {
+    const detail = Object.keys(ev.data || {}).length ? " " + JSON.stringify(ev.data) : "";
+    $("log").textContent += `[${ev.t.toFixed(1)}s] ${ev.stage} ${ev.status}${detail}\n`;
+  }
+
+  function handle(ev) {
+    log(ev);
+    const d = ev.data || {};
+    const { stage, status } = ev;
+    if (stage === "run") {
+      if (status === "running") $("status-line").textContent = `Running with backend: ${d.backend}`;
+      if (status === "done") { stopAllTimers(); $("status-line").textContent = `Finished in ${ev.t.toFixed(0)}s.`; }
+      if (status === "error") {
+        stopAllTimers();
+        document.querySelectorAll(".node.running").forEach((el) => setNode(el.dataset.stage, "error", "stopped"));
+        showError("run-error", d.error);
+        $("status-line").textContent = "The run stopped. No report was produced.";
+        const again = document.createElement("button");
+        again.className = "primary"; again.type = "button"; again.textContent = "Back to upload";
+        again.addEventListener("click", resetToUpload);
+        $("run-error").append(document.createElement("br"), again);
+      }
+      return;
+    }
+    if (stage === "log") { $("status-line").textContent = `Warning: ${d.message}`; return; }
+    if (stage === "routing") {
+      (d.skipped || []).forEach((s) => setNode(s, "skipped", "not applicable"));
+      return;
+    }
+    if (status === "running") { startTimer(stage); return; }
+    stopTimer(stage);
+    if (status === "error") { setNode(stage, "error", d.error || "failed"); return; }
+    let meta = `done · ${ev.t.toFixed(0)}s`;
+    if (stage === "documents") meta = `${d.count} file${d.count === 1 ? "" : "s"}`;
+    if (stage === "profile") meta = `${d.vendor} · ${d.sector}`;
+    if (AGENT_STAGES.includes(stage)) meta = `${d.findings} findings · ${d.gaps} gaps · ${ev.t.toFixed(0)}s`;
+    if (stage === "scorecard") { meta = `${d.findings} findings`; renderScorecard(d); }
+    setNode(stage, "done", meta);
+    if (stage === "outputs") showResults();
+  }
+
+  function renderScorecard(d) {
+    const rows = Object.entries(d.scorecard || {}).map(([fw, s]) => {
+      const tr = document.createElement("tr");
+      const cells = [fw, null, s.total, s.gaps, s.critical, s.high, s.partial];
+      cells.forEach((value, i) => {
+        const td = document.createElement("td");
+        if (i === 1) {
+          const chip = document.createElement("span");
+          chip.className = `rag ${["Red", "Amber", "Green"].includes(s.rag) ? s.rag : ""}`;
+          chip.textContent = s.rag;
+          td.append(chip);
+        } else {
+          td.textContent = value ?? 0;
+          if (i > 1) td.className = "num";
+        }
+        tr.append(td);
+      });
+      return tr;
+    });
+    $("score-body").replaceChildren(...rows);
+    $("result-summary").textContent = d.review_flags
+      ? `${d.findings} findings. ${d.review_flags} marked [HUMAN REVIEW REQUIRED]: filter the gap register on that text first.`
+      : `${d.findings} findings. No findings needed fail-safe normalisation.`;
+  }
+
+  function showResults() {
+    const files = ["gap_register.xlsx", "scorecard.xlsx", "audit_memo.docx", "audit_memo.html", "gap_register.csv", "scorecard.csv"];
+    $("downloads").replaceChildren(...files.map((name) => {
+      const a = document.createElement("a");
+      a.href = `/api/runs/${encodeURIComponent(state.runId)}/files/${name}?token=${encodeURIComponent(TOKEN)}`;
+      a.textContent = `⬇ ${name}`;
+      return a;
+    }));
+    $("results-panel").classList.remove("hidden");
+  }
+
+  function resetToUpload() {
+    $("pipeline-panel").classList.add("hidden");
+    $("results-panel").classList.add("hidden");
+    $("upload-panel").classList.remove("hidden");
+    refresh();
+  }
+  $("again").addEventListener("click", () => { state.q = null; state.docs = []; resetToUpload(); });
+  refresh();
+})();
+</script>
+</body>
+</html>
