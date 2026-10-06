@@ -28,8 +28,10 @@ def build(out_dir: Path) -> list[Path]:
         )
 
     knowledge_dir = out_dir / "knowledge"
-    if out_dir.exists():
-        shutil.rmtree(out_dir)
+    # Only clean what this script generates; never delete the whole out_dir,
+    # which may be a directory the user pointed --out at.
+    if knowledge_dir.exists():
+        shutil.rmtree(knowledge_dir)
     knowledge_dir.mkdir(parents=True)
 
     written = [out_dir / "agent_instructions.md"]

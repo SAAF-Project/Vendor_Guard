@@ -21,6 +21,8 @@ This creates `copilot_studio/dist/` with:
 5. Turn off web search / general knowledge so answers only rely on the knowledge files and the uploaded documents.
 6. Publish and share with the audit team.
 
+Menu names and settings in Copilot Studio change over time. These steps describe the intent; check them against the current Copilot Studio documentation, including file size and knowledge-source limits.
+
 ## 3. Test before real use
 
 Use the sample files in the repo root (CloudSafe Solutions B.V.): `sample_vendor_q.txt`, `sample_soc2_report.txt`, `sample_iso_certificate.txt`, `sample_dora_questionnaire.txt`. Compare the result with the Python pipeline:
@@ -29,7 +31,7 @@ Use the sample files in the repo root (CloudSafe Solutions B.V.): `sample_vendor
 python main.py --questionnaire sample_vendor_q.txt --docs sample_soc2_report.txt sample_iso_certificate.txt sample_dora_questionnaire.txt
 ```
 
-Check at minimum: the same frameworks were selected, RAG colours match, the Document Validity dates and day counts are correct, and every finding quotes evidence from a real document.
+Check at minimum: the same frameworks were selected, RAG colours match, the Document Validity dates and day counts are correct, and every finding quotes evidence from a real document, and every control in the knowledge files was assessed (not only a subset). If controls are skipped, tell the agent in the instructions to walk through the knowledge file control by control.
 
 ## Differences from the Python pipeline
 
@@ -38,6 +40,7 @@ Check at minimum: the same frameworks were selected, RAG colours match, the Docu
 | Execution | Parallel specialist agents | One agent, frameworks assessed one by one |
 | RAG score and date checks | Computed by code | Computed by the model from instructions (verify counts) |
 | Output | xlsx, docx, csv, html files | Chat tables and memo text |
+| Framework coverage | Full framework text is placed in each agent prompt | Knowledge sources are searched, not read in full; the agent may skip controls |
 | Model | Claude | Whatever the Copilot Studio tenant uses |
 
 ## Optional: file output

@@ -1,5 +1,3 @@
-from pathlib import Path
-
 import pytest
 
 from copilot_studio import build as copilot_build
@@ -45,3 +43,18 @@ def test_build_rejects_oversized_instructions(tmp_path, monkeypatch):
     monkeypatch.setattr(copilot_build, "INSTRUCTIONS_MAX_CHARS", 10)
     with pytest.raises(ValueError):
         copilot_build.build(tmp_path / "dist")
+
+
+def test_build_does_not_delete_unrelated_files_in_out_dir(tmp_path):
+    keep = tmp_path / "important.txt"
+    keep.write_text("keep me")
+    copilot_build.build(tmp_path)
+    assert keep.read_text() == "keep me"
+
+
+def test_rebuild_removes_stale_knowledge_files(tmp_path):
+    copilot_build.build(tmp_path)
+    stale = tmp_path / "knowledge" / "old_framework.md"
+    stale.write_text("stale")
+    copilot_build.build(tmp_path)
+    assert not stale.exists()
