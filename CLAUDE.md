@@ -21,6 +21,7 @@ synthesizer/         — Aggregation & output generation
 models/finding.py    — Pydantic Finding model
 utils/document_parser.py — PDF/DOCX/XLSX/TXT parser
 prompts/             — Framework requirement markdown files
+copilot_studio/      — Copilot Studio export: agent instructions + build.py (copies prompts/ to dist/knowledge/)
 tests/               — pytest test suite
 ```
 

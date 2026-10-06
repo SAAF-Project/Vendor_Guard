@@ -228,6 +228,16 @@ saaf-vendor-risk-agent/
 └── sample_*.txt                    # Sample vendor documents for testing
 ```
 
+## Copilot Studio edition
+
+Companies that work in Microsoft Copilot Studio can run Vendor Guard as a Copilot Studio agent instead of the Python CLI. `copilot_studio/` builds the agent instructions and knowledge files from the same `prompts/` used by the Python agents:
+
+```bash
+python copilot_studio/build.py
+```
+
+See [copilot_studio/SETUP.md](copilot_studio/SETUP.md) for setup, testing and the differences with the Python pipeline. The Python pipeline is unchanged.
+
 ## Extending for your organization
 
 **Add a new framework:**
