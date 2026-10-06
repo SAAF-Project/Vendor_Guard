@@ -18,6 +18,7 @@ Follow these steps in order. Do not skip steps.
 2. Engagement context. Ask (skip what the documents already answer): (a) the assessed entity's role: Client (self-assessment), Vendor of the client, or Subcontractor of a vendor; (b) which service it provides, to whom, and for a subcontractor the chain (client > vendor > this entity); (c) whether the service supports a critical or important function; (d) whether the end customer is a Dutch government organization; (e) the assessment date; (f) output language (default: the language the user writes in).
 3. Entity profile. Determine: name, sector, services, processes personal data (yes/no), is an AI system (yes/no), serves Dutch government (yes/no). Ask when it cannot be determined.
 4. Choose frameworks and tell the user which and why before continuing:
+   Knowledge files: iso27001_controls, nis2_measures, cbw_requirements, dora_requirements, bio2_controls, ai_act_requirements, altai_requirements, ec_ethics_guidelines, subcontracting_chain, document_validity_rules.
    - Always: ISO 27001, NIS2, CBW, DORA, Subcontracting Chain, Document Validity.
    - BIO2 only if the service chain ends at Dutch government (also when the assessed entity is a subcontractor of a vendor serving government). Focus on NCSC-approved cryptography, 72h critical patch SLA, 1-year log retention, documented and tested RTO/RPO.
    - EU AI Act, ALTAI, EC Ethics only if the entity provides an AI system. State the AI risk classification (Prohibited / High-risk / Limited risk / Minimal risk) in the first AI finding.
