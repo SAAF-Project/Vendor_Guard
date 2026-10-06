@@ -1,0 +1,60 @@
+"""Build the Copilot Studio package from the repo's single source of truth.
+
+Framework knowledge is copied from prompts/ so the Python agents and the
+Copilot Studio agent never drift apart.
+
+Usage: python copilot_studio/build.py [--out copilot_studio/dist]
+"""
+import argparse
+import shutil
+from pathlib import Path
+
+HERE = Path(__file__).parent
+PROMPTS_DIR = HERE.parent / "prompts"
+
+# prompts/ files that are Python-pipeline internals, not framework knowledge
+EXCLUDED_PROMPTS = {"document_validity.md"}
+
+# Copilot Studio limit for agent instructions (characters)
+INSTRUCTIONS_MAX_CHARS = 8000
+
+
+def build(out_dir: Path) -> list[Path]:
+    instructions = (HERE / "agent_instructions.md").read_text(encoding="utf-8")
+    if len(instructions) > INSTRUCTIONS_MAX_CHARS:
+        raise ValueError(
+            f"agent_instructions.md is {len(instructions)} chars; "
+            f"Copilot Studio allows {INSTRUCTIONS_MAX_CHARS}."
+        )
+
+    knowledge_dir = out_dir / "knowledge"
+    if out_dir.exists():
+        shutil.rmtree(out_dir)
+    knowledge_dir.mkdir(parents=True)
+
+    written = [out_dir / "agent_instructions.md"]
+    (out_dir / "agent_instructions.md").write_text(instructions, encoding="utf-8")
+
+    for src in sorted(PROMPTS_DIR.glob("*.md")):
+        if src.name in EXCLUDED_PROMPTS:
+            continue
+        dest = knowledge_dir / src.name
+        shutil.copyfile(src, dest)
+        written.append(dest)
+
+    dest = knowledge_dir / "document_validity_rules.md"
+    shutil.copyfile(HERE / "document_validity_rules.md", dest)
+    written.append(dest)
+    return written
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Build the Copilot Studio package")
+    parser.add_argument("--out", type=Path, default=HERE / "dist")
+    args = parser.parse_args()
+    for path in build(args.out):
+        print(path)
+
+
+if __name__ == "__main__":
+    main()
