@@ -113,12 +113,12 @@ Things an auditor would reasonably expect that the agent does **not** (yet) do.
 - **G-10 · Model IDs are hard-coded** (`claude-opus-4-6`, `claude-sonnet-4-6`); deprecation will break runs and silently change assessment behaviour when updated.
 - **G-11 · `aggregate_findings` is a pass-through**: overlapping controls across frameworks (e.g. ISO 27001 vs. NIS2 vs. BIO2) are not de-duplicated or cross-referenced.
 - **G-12 · SOC 2 content is not assessed for exceptions or qualified opinions**, only for currency; complementary user entity controls (CUECs) are not extracted.
-- **G-14 · No OS-level isolation.** The `claude-code` backend relies on Claude Code having no tools; the process itself runs with the user's normal permissions (no container). The web UI page's JavaScript is not covered by automated tests.
+- **G-14 · No OS-level isolation.** The `claude-code` backend relies on Claude Code having no tools; the process itself runs with the user's normal permissions (no container). The web UI page's JavaScript is syntax-checked (gjs) but its behaviour is not covered by automated tests.
 - **G-13 · The `claude-code` backend has no output-length cap** (the Agent SDK exposes no `max_tokens`), and it has not yet been run end-to-end against a live Claude login. Results may differ from the `api` backend for the same documents.
 
 ## 6. Status / validation
 
-Verified on 2026-10-06 by the automated suite: **230 tests passing**, 0 failing (Python 3.14, pinned `requirements.txt`). The 40 regression tests for AC-01 to AC-07 were also run against the **pre-fix** code and failed there, confirming they detect the defects they guard against. No live-model run has been performed for this review.
+Verified on 2026-10-06 by the automated suite: **231 tests passing**, 0 failing (Python 3.14, pinned `requirements.txt`). The 40 regression tests for AC-01 to AC-07 were also run against the **pre-fix** code and failed there, confirming they detect the defects they guard against. No live-model run has been performed for this review.
 
 | Acceptance criterion | Verified? | Evidence |
 |---|---|---|

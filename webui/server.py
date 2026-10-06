@@ -9,6 +9,7 @@ Start with:  launch web   (or: .venv/bin/python webui/server.py [--port 8765])
 """
 import argparse
 import email.parser
+import errno
 import email.policy
 import http.server
 import json
@@ -31,6 +32,7 @@ import main as pipeline  # noqa: E402
 from agents.llm import BACKENDS, ENV_VAR  # noqa: E402
 
 INDEX_HTML = Path(__file__).with_name("index.html")
+LOGO_PNG = Path(__file__).with_name("saaf-logo-white.png")  # SAAF Project logo (SAAF-Project/website)
 RUNS_DIR = REPO / "output" / "web"
 ALLOWED_SUFFIXES = {".pdf", ".docx", ".xlsx", ".txt"}
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024
@@ -221,6 +223,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
                                            "frame-ancestors 'none'",
             })
 
+        if url.path == "/saaf-logo.png":
+            return self._send(200, LOGO_PNG.read_bytes(), "image/png")
+
         if not self._token_ok(query):
             return self._json(403, {"error": "Missing or invalid token."})
 
@@ -285,7 +290,15 @@ def main():
     parser = argparse.ArgumentParser(description="Vendor Guard local web UI")
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    try:
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    except OSError as exc:
+        if exc.errno == errno.EADDRINUSE:
+            print(f"Port {args.port} is already in use. Is Vendor Guard already running? "
+                  f"Open http://127.0.0.1:{args.port}/ or start on another port: launch web --port {args.port + 1}",
+                  file=sys.stderr)
+            sys.exit(1)
+        raise
     url = f"http://127.0.0.1:{args.port}/"
     print(f"Vendor Guard web UI running at {url}", flush=True)
     print("Only reachable from this computer. Press Ctrl+C to stop.", flush=True)

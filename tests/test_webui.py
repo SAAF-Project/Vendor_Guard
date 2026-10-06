@@ -299,3 +299,12 @@ def test_ac12_run_pipeline_reports_every_stage(tmp_path, mocker):
     assert ("routing", "done") in events
     assert events.index(("profile", "done")) < events.index(("security", "running"))
     assert events.index(("memo", "done")) < events.index(("outputs", "done"))
+
+
+def test_ac12_logo_is_served_locally(client):
+    """Branding is served from the repo; the page makes no external requests."""
+    res, body = client.request("GET", "/saaf-logo.png", token=False)
+    assert res.status == 200 and res.getheader("Content-Type") == "image/png"
+    assert body.startswith(b"\x89PNG")
+    page = (web.INDEX_HTML).read_text(encoding="utf-8")
+    assert "http://" not in page.replace("http://127.0.0.1", "") and "https://" not in page
