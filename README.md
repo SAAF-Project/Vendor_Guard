@@ -134,8 +134,15 @@ The quickest way to run is the `vendorguard` launcher in the repo root. With no 
 ```bash
 ./vendorguard                          # sample documents; asks how to reach Claude
 ./vendorguard --backend claude-code    # sample documents with your Claude account
+./vendorguard web                      # local web UI (see below)
 ./vendorguard test                     # offline test suite
 ```
+
+### Web UI
+
+`./vendorguard web` starts a local web page at http://127.0.0.1:8765/. Drop in the questionnaire and supporting documents (or click *Use sample documents*), choose how to reach Claude, and press **Start assessment**. The page shows the pipeline live: documents → vendor profile → the specialist agents in parallel (agents that don't apply are greyed out) → scorecard → memo → outputs, with timings and finding counts. When the run finishes you get the RAG scorecard and download links for all six files.
+
+The server uses only the Python standard library and is reachable only from your own computer: it listens on 127.0.0.1, every API call needs the per-session token embedded in the page, and requests with a non-local `Host` header are refused, so other websites open in your browser cannot start runs. Uploads are limited to 50 MB, PDF/DOCX/XLSX/TXT, one run at a time, and are stored under `output/web/<run-id>/` (git-ignored).
 
 Set your API key (Windows):
 ```bash
@@ -195,6 +202,7 @@ saaf-vendor-risk-agent/
 ├── AUDIT-CRITERIA.md               # SAAF A2: control objectives, acceptance criteria, gaps
 ├── requirements-claude-code.txt    # Optional: Claude Agent SDK for the claude-code backend
 ├── vendorguard                     # Launcher script
+├── webui/                          # Local web UI (stdlib server + single page)
 ├── agents/
 │   ├── llm.py                      # Model access: 'api' and 'claude-code' backends
 │   ├── base.py                     # Prompt loader + JSON extraction helpers
@@ -224,7 +232,7 @@ saaf-vendor-risk-agent/
 │   ├── altai_requirements.md
 │   ├── ec_ethics_guidelines.md
 │   └── document_validity.md
-├── tests/                          # 187 offline tests; test_regression.py + test_backends.py map to AUDIT-CRITERIA.md
+├── tests/                          # 231 offline tests; test_regression.py, test_backends.py, test_webui.py map to AUDIT-CRITERIA.md
 └── sample_*.txt                    # Sample vendor documents for testing
 ```
 
@@ -265,7 +273,7 @@ for f in findings:
 python -m pytest tests/ -v
 ```
 
-187 tests covering models, document parser, all agents, both backends, synthesizer, outputs, and full pipeline integration. `tests/test_regression.py` and `tests/test_backends.py` hold one group of tests per acceptance criterion in [AUDIT-CRITERIA.md](AUDIT-CRITERIA.md) (`test_ac01_*` … `test_ac11_*`).
+231 tests covering models, document parser, all agents, both backends, the web UI, the Copilot Studio export, synthesizer, outputs, and full pipeline integration. `tests/test_regression.py`, `tests/test_backends.py` and `tests/test_webui.py` hold one group of tests per acceptance criterion in [AUDIT-CRITERIA.md](AUDIT-CRITERIA.md) (`test_ac01_*` … `test_ac12_*`).
 
 Tests never touch the network: `tests/conftest.py` removes `ANTHROPIC_API_KEY`, makes any unmocked `anthropic.Anthropic()` call fail, replaces the Claude Agent SDK with a fake that refuses to start Claude Code, and blocks outbound sockets. No API key, Claude login or Agent SDK install is needed, and a missing mock can never spend usage or send data anywhere.
 

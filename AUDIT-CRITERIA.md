@@ -70,9 +70,12 @@ Every criterion is automated in [`tests/test_regression.py`](tests/test_regressi
 - AC-11 · Given the `claude-code` backend, every model call runs Claude Code with **no built-in tools, no MCP servers, none of the user's settings/hooks/CLAUDE.md, and one turn**, with vendor text only in the prompt, never in the system prompt; every agent, the orchestrator and the memo work through it.
 - AC-11 · Given a Claude Code error (not signed in, rate limit, error result, empty answer) or a missing SDK, the run fails with an explanatory error rather than an empty result; the default backend never touches the Agent SDK.
 
-**CO-5 — Safe outputs** (AC-05)
+**CO-5 — Safe outputs and local surface** (AC-05, AC-12)
 - AC-05 · Given finding text starting with `=`, `+`, `-`, `@`, tab or carriage return, the CSV cell is prefixed with `'` and the XLSX cell is stored as text, not as a formula.
 - AC-05 · Given HTML or script in vendor name, services, findings or memo text, the HTML memo contains no executable markup.
+- AC-12 · Given the local web UI, it listens on 127.0.0.1 only; any API call without the per-session token, or with a non-local `Host` header, is refused (403), so another website cannot start a run or read results.
+- AC-12 · Given an upload, filenames are reduced to safe basenames inside the run directory; only one questionnaire, PDF/DOCX/XLSX/TXT, ≤ 50 MB and one run at a time are accepted.
+- AC-12 · Given a finished run, only the six whitelisted output files can be downloaded; given a failed run, the error is shown and **no** files are offered; warnings (e.g. truncation) reach the page.
 
 **CO-6 — Human oversight** (AC-01, AC-10)
 - AC-10 · Given any memo (DOCX or HTML), a notice that it is an AI-assisted draft requiring auditor review appears above the memo body.
@@ -110,11 +113,12 @@ Things an auditor would reasonably expect that the agent does **not** (yet) do.
 - **G-10 · Model IDs are hard-coded** (`claude-opus-4-6`, `claude-sonnet-4-6`); deprecation will break runs and silently change assessment behaviour when updated.
 - **G-11 · `aggregate_findings` is a pass-through**: overlapping controls across frameworks (e.g. ISO 27001 vs. NIS2 vs. BIO2) are not de-duplicated or cross-referenced.
 - **G-12 · SOC 2 content is not assessed for exceptions or qualified opinions**, only for currency; complementary user entity controls (CUECs) are not extracted.
+- **G-14 · No OS-level isolation.** The `claude-code` backend relies on Claude Code having no tools; the process itself runs with the user's normal permissions (no container). The web UI page's JavaScript is syntax-checked (gjs) but its behaviour is not covered by automated tests.
 - **G-13 · The `claude-code` backend has no output-length cap** (the Agent SDK exposes no `max_tokens`), and it has not yet been run end-to-end against a live Claude login. Results may differ from the `api` backend for the same documents.
 
 ## 6. Status / validation
 
-Verified on 2026-10-06 by the automated suite: **187 tests passing**, 0 failing (Python 3.14, pinned `requirements.txt`). The 40 regression tests for AC-01 to AC-07 were also run against the **pre-fix** code and failed there, confirming they detect the defects they guard against. No live-model run has been performed for this review.
+Verified on 2026-10-06 by the automated suite: **231 tests passing**, 0 failing (Python 3.14, pinned `requirements.txt`). The 40 regression tests for AC-01 to AC-07 were also run against the **pre-fix** code and failed there, confirming they detect the defects they guard against. No live-model run has been performed for this review.
 
 | Acceptance criterion | Verified? | Evidence |
 |---|---|---|
@@ -130,6 +134,7 @@ Verified on 2026-10-06 by the automated suite: **187 tests passing**, 0 failing 
 | AC-09 tests cannot reach network | ☑ | `test_ac09_*`, `tests/conftest.py` |
 | AC-10 draft notice on memos | ☑ | `test_ac10_*` |
 | AC-11 backends (locked-down claude-code, loud errors) | ☑ | `tests/test_backends.py` (`test_ac11_*`, fake SDK) |
-| AC-11 live run through a real Claude login | ☐ | Open (G-13) |
+| AC-11 live run through a real Claude login | ☑ (partial) | Manual run 2026-10-06: profile, routing and document validity completed via the user's own login |
+| AC-12 local web UI access control, uploads, downloads | ☑ | `tests/test_webui.py` (`test_ac12_*`, real loopback server, fake pipeline) |
 | End-to-end run on sample documents with the real API | ☐ | Open; needs an API key and auditor review of the output |
 | Framework clause mappings in §2 | ☐ | Open; auditor to confirm |

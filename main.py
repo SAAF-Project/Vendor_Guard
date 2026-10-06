@@ -16,7 +16,10 @@ from synthesizer.scorecard import write_scorecard, write_gap_register
 from synthesizer.memo import write_audit_memo
 from synthesizer.google_output import write_scorecard_csv, write_gap_register_csv, write_audit_memo_html
 from utils.document_parser import parse_documents
-from models.finding import Finding
+from models.finding import REVIEW_FLAG, Finding
+
+OUTPUT_FILES = ("scorecard.xlsx", "gap_register.xlsx", "audit_memo.docx",
+                "scorecard.csv", "gap_register.csv", "audit_memo.html")
 
 AGENT_MAP = {
     "security": run_security_agent,
@@ -26,22 +29,36 @@ AGENT_MAP = {
 }
 
 
+def _no_progress(stage: str, status: str, **data) -> None:
+    pass
+
+
 def run_pipeline(
     questionnaire_path: Path,
     doc_paths: list[Path],
     output_dir: Path,
+    progress=_no_progress,
 ) -> dict:
+    """Run the full audit. `progress(stage, status, **data)` is called as each
+    stage starts ("running") and ends ("done" / "error"), e.g. for a UI."""
     output_dir.mkdir(parents=True, exist_ok=True)
 
     all_paths = [questionnaire_path] + list(doc_paths)
+    progress("documents", "running", count=len(all_paths))
     vendor_docs = parse_documents(all_paths)
+    progress("documents", "done", count=len(all_paths), names=[Path(p).name for p in all_paths])
 
     print("Extracting vendor profile...")
+    progress("profile", "running")
     profile = build_vendor_profile(vendor_docs)
     print(f"Vendor: {profile.name} | Sector: {profile.sector} | AI system: {profile.is_ai_system}")
+    progress("profile", "done", vendor=profile.name, sector=profile.sector,
+             is_ai_system=profile.is_ai_system, is_dutch_government_vendor=profile.is_dutch_government_vendor)
 
     agents_to_run = determine_frameworks(profile)
     print(f"Running agents: {agents_to_run}")
+    progress("routing", "done", agents=agents_to_run + ["document_validity"],
+             skipped=[name for name in AGENT_MAP if name not in agents_to_run])
 
     today = date.today()
     all_findings: list[Finding] = []
@@ -51,19 +68,32 @@ def run_pipeline(
             for name in agents_to_run
         }
         futures[executor.submit(run_document_validity_agent, vendor_docs, today)] = "document_validity"
+        for name in futures.values():
+            progress(name, "running")
         for future in concurrent.futures.as_completed(futures):
             name = futures[future]
-            findings = future.result()
+            try:
+                findings = future.result()
+            except Exception as exc:
+                progress(name, "error", error=str(exc))
+                raise
             print(f"  {name}: {len(findings)} findings")
+            progress(name, "done", findings=len(findings),
+                     gaps=sum(f.status == "Gap" for f in findings))
             all_findings.extend(findings)
 
     all_findings = aggregate_findings(all_findings)
     scorecard = compute_rag_scorecard(all_findings)
+    progress("scorecard", "done", scorecard=scorecard, findings=len(all_findings),
+             review_flags=sum(REVIEW_FLAG in f.evidence for f in all_findings))
 
     print("Writing outputs...")
 
     # Draft memo text once, reuse for both DOCX and HTML
+    progress("memo", "running")
     memo_text = write_audit_memo(profile, all_findings, scorecard, output_dir / "audit_memo.docx")
+    progress("memo", "done")
+    progress("outputs", "running")
 
     # Excel (Microsoft Office)
     write_scorecard(scorecard, output_dir / "scorecard.xlsx")
@@ -82,6 +112,7 @@ def run_pipeline(
     print()
     for fw, data in scorecard.items():
         print(f"  {fw}: {data['rag']}")
+    progress("outputs", "done", files=[name for name in OUTPUT_FILES])
 
     return {
         "scorecard_xlsx": output_dir / "scorecard.xlsx",

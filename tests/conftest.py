@@ -95,13 +95,17 @@ def _no_network(monkeypatch):
     def _is_inet(sock):
         return sock.family in (socket.AF_INET, socket.AF_INET6)
 
+    def _is_outbound(sock, address):
+        # Loopback is allowed so the local web UI server can be tested in-process.
+        return _is_inet(sock) and address[0] not in ("127.0.0.1", "::1", "localhost")
+
     def connect(self, address, *args, **kwargs):
-        if _is_inet(self):
+        if _is_outbound(self, address):
             raise NetworkAccessInTests(f"Outbound connection attempted in tests: {address!r}")
         return real_connect(self, address, *args, **kwargs)
 
     def connect_ex(self, address, *args, **kwargs):
-        if _is_inet(self):
+        if _is_outbound(self, address):
             raise NetworkAccessInTests(f"Outbound connection attempted in tests: {address!r}")
         return real_connect_ex(self, address, *args, **kwargs)
 
