@@ -66,10 +66,10 @@ def test_full_pipeline(tmp_path, mocker):
 
     mock_client = MagicMock()
     mock_client.messages.create.side_effect = mock_create
-    mocker.patch("agents.orchestrator.anthropic.Anthropic", return_value=mock_client)
-    mocker.patch("agents.security_agent.anthropic.Anthropic", return_value=mock_client)
-    mocker.patch("agents.resilience_agent.anthropic.Anthropic", return_value=mock_client)
-    mocker.patch("synthesizer.memo.anthropic.Anthropic", return_value=mock_client)
+    mocker.patch("anthropic.Anthropic", return_value=mock_client)
+    mocker.patch("anthropic.Anthropic", return_value=mock_client)
+    mocker.patch("anthropic.Anthropic", return_value=mock_client)
+    mocker.patch("anthropic.Anthropic", return_value=mock_client)
 
     from main import run_pipeline
     outputs = run_pipeline(

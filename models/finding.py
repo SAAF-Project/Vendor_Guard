@@ -1,5 +1,5 @@
 from typing import Literal
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, model_validator
 
 
 VALID_SEVERITIES = ["Critical", "High", "Medium", "Low", "Info"]
@@ -49,26 +49,22 @@ STATUS_ALIASES = {
 }
 
 
-def _normalize_severity(v: str) -> str:
-    key = v.lower().strip()
-    if key in SEVERITY_ALIASES:
-        return SEVERITY_ALIASES[key]
-    # If it's already a valid value, return it
-    if v in VALID_SEVERITIES:
-        return v
-    # Fallback: default to Medium for anything unknown
-    return "Medium"
+# Fail-safe fallbacks for values the model returns that we don't recognise.
+# An auditor must never under-report, so unknown values map to the worst case
+# and the finding is flagged for human review in its evidence text.
+UNKNOWN_STATUS_FALLBACK = "Gap"
+UNKNOWN_SEVERITY_FALLBACK = "High"
+REVIEW_FLAG = "[HUMAN REVIEW REQUIRED]"
 
 
-def _normalize_status(v: str) -> str:
-    key = v.lower().strip()
-    if key in STATUS_ALIASES:
-        return STATUS_ALIASES[key]
-    # If it's already a valid value, return it
-    if v in VALID_STATUSES:
-        return v
-    # Fallback: default to Partial for anything unknown
-    return "Partial"
+def _normalize_severity(v: str) -> str | None:
+    """Map a raw severity to a valid value, or None if unrecognised."""
+    return SEVERITY_ALIASES.get(v.lower().strip())
+
+
+def _normalize_status(v: str) -> str | None:
+    """Map a raw status to a valid value, or None if unrecognised."""
+    return STATUS_ALIASES.get(v.lower().strip())
 
 
 class Finding(BaseModel):
@@ -80,15 +76,28 @@ class Finding(BaseModel):
     evidence: str
     recommendation: str
 
-    @field_validator("severity", mode="before")
+    @model_validator(mode="before")
     @classmethod
-    def normalize_severity(cls, v: str) -> str:
-        return _normalize_severity(v)
-
-    @field_validator("status", mode="before")
-    @classmethod
-    def normalize_status(cls, v: str) -> str:
-        return _normalize_status(v)
+    def normalize_status_and_severity(cls, data):
+        if not isinstance(data, dict):
+            return data
+        data = dict(data)
+        notes = []
+        for field, normalize, fallback in (
+            ("status", _normalize_status, UNKNOWN_STATUS_FALLBACK),
+            ("severity", _normalize_severity, UNKNOWN_SEVERITY_FALLBACK),
+        ):
+            raw = data.get(field)
+            if not isinstance(raw, str):
+                continue  # missing or non-string: let type validation reject it
+            normalized = normalize(raw)
+            if normalized is None:
+                notes.append(f"unrecognised {field} {raw!r} treated as {fallback}")
+                normalized = fallback
+            data[field] = normalized
+        if notes:
+            data["evidence"] = f"{data.get('evidence', '')} {REVIEW_FLAG} {'; '.join(notes)}.".strip()
+        return data
 
 
 class VendorProfile(BaseModel):

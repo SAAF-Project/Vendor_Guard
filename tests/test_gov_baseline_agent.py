@@ -34,7 +34,7 @@ def test_gov_baseline_agent_returns_findings(mocker):
     ]
     mock_client = MagicMock()
     mock_client.messages.create.return_value = make_mock_response(mock_findings)
-    mocker.patch("agents.gov_baseline_agent.anthropic.Anthropic", return_value=mock_client)
+    mocker.patch("anthropic.Anthropic", return_value=mock_client)
 
     findings = run_gov_baseline_agent(SAMPLE_DOCS)
     assert len(findings) == 1

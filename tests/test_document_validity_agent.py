@@ -138,7 +138,7 @@ def test_vendor_questionnaire_expired():
 
 # --- Integration test with mocked Claude API ---
 
-@patch("agents.document_validity_agent.anthropic.Anthropic")
+@patch("anthropic.Anthropic")
 def test_run_document_validity_agent_multiple_docs(mock_anthropic_cls):
     records = [
         {

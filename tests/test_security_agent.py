@@ -38,7 +38,7 @@ def test_security_agent_returns_findings(mocker):
     ]
     mock_client = MagicMock()
     mock_client.messages.create.return_value = make_mock_response(mock_findings)
-    mocker.patch("agents.security_agent.anthropic.Anthropic", return_value=mock_client)
+    mocker.patch("anthropic.Anthropic", return_value=mock_client)
 
     findings = run_security_agent(SAMPLE_VENDOR_DOCS)
 
@@ -51,7 +51,7 @@ def test_security_agent_returns_findings(mocker):
 def test_security_agent_returns_list(mocker):
     mock_client = MagicMock()
     mock_client.messages.create.return_value = make_mock_response([])
-    mocker.patch("agents.security_agent.anthropic.Anthropic", return_value=mock_client)
+    mocker.patch("anthropic.Anthropic", return_value=mock_client)
 
     findings = run_security_agent(SAMPLE_VENDOR_DOCS)
     assert isinstance(findings, list)

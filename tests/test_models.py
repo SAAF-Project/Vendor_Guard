@@ -16,8 +16,8 @@ def test_finding_valid():
     assert f.severity == "High"
 
 
-def test_finding_normalizes_unknown_status():
-    """Unknown status values fall back to Partial instead of crashing."""
+def test_finding_normalizes_status_alias():
+    """Known alias 'Requires Monitoring' maps to Partial."""
     f = Finding(
         framework="ISO 27001",
         control_id="A.9.1",
@@ -31,7 +31,7 @@ def test_finding_normalizes_unknown_status():
 
 
 def test_finding_normalizes_unknown_severity():
-    """Unknown severity values fall back to Medium instead of crashing."""
+    """Unknown severity values fail safe to High instead of crashing (see test_regression AC-01)."""
     f = Finding(
         framework="ISO 27001",
         control_id="A.9.1",
@@ -41,7 +41,7 @@ def test_finding_normalizes_unknown_severity():
         evidence="x",
         recommendation="y",
     )
-    assert f.severity == "Medium"
+    assert f.severity == "High"
 
 
 def test_finding_normalizes_informational():

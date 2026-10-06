@@ -1,8 +1,11 @@
 import json
+import logging
 import re
 from pathlib import Path
 
 PROMPTS_DIR = Path(__file__).parent.parent / "prompts"
+
+logger = logging.getLogger(__name__)
 
 
 def load_prompt(name: str) -> str:
@@ -33,6 +36,19 @@ def extract_json(raw: str):
     return json.loads(raw)
 
 
+def extract_json_list(raw: str) -> list:
+    """Like extract_json, but always returns a list of records.
+    A bare object is wrapped; an object holding a "findings" list is unwrapped."""
+    data = extract_json(raw)
+    if isinstance(data, list):
+        return data
+    if isinstance(data, dict):
+        if isinstance(data.get("findings"), list):
+            return data["findings"]
+        return [data]
+    raise ValueError(f"Expected a JSON array or object, got {type(data).__name__}")
+
+
 def _salvage_truncated_array(raw: str) -> list:
     """Extract complete JSON objects from a truncated array.
     When Claude hits max_tokens, the JSON array gets cut off mid-object.
@@ -58,4 +74,9 @@ def _salvage_truncated_array(raw: str) -> list:
 
     if not results:
         raise json.JSONDecodeError("No complete JSON objects found", raw, 0)
+    logger.warning(
+        "Model response was truncated; salvaged %d complete record(s). "
+        "Findings after the cut-off are missing from this run.",
+        len(results),
+    )
     return results

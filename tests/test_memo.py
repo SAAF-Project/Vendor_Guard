@@ -39,7 +39,7 @@ def test_write_audit_memo_creates_file(tmp_path, mocker):
     mock_client.messages.create.return_value = make_mock_response(
         "Executive Summary\n\nOverall risk: Amber.\n\nKey findings: Patch management gap in ISO 27001."
     )
-    mocker.patch("synthesizer.memo.anthropic.Anthropic", return_value=mock_client)
+    mocker.patch("anthropic.Anthropic", return_value=mock_client)
 
     out = tmp_path / "memo.docx"
     write_audit_memo(PROFILE, FINDINGS, SCORECARD, out)
@@ -49,7 +49,7 @@ def test_write_audit_memo_creates_file(tmp_path, mocker):
 def test_write_audit_memo_calls_claude(tmp_path, mocker):
     mock_client = MagicMock()
     mock_client.messages.create.return_value = make_mock_response("Audit memo content here.")
-    mocker.patch("synthesizer.memo.anthropic.Anthropic", return_value=mock_client)
+    mocker.patch("anthropic.Anthropic", return_value=mock_client)
 
     out = tmp_path / "memo.docx"
     write_audit_memo(PROFILE, FINDINGS, SCORECARD, out)
