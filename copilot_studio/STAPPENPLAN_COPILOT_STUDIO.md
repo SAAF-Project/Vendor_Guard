@@ -9,7 +9,7 @@ Menunamen in Copilot Studio kunnen afwijken van wat hieronder staat. De stappen 
 - Toegang tot Copilot Studio met rechten om een agent te maken.
 - De map `dist` uit dit pakket (`vendor_guard_copilot_pakket.zip`), met:
   - `agent_instructions.md`
-  - `knowledge/` met 9 bestanden
+  - `knowledge/` met 10 bestanden
 - De vier voorbeeldbestanden om te testen: `sample_vendor_q.txt`, `sample_soc2_report.txt`, `sample_iso_certificate.txt`, `sample_dora_questionnaire.txt`.
 
 ## Stap 1: Agent aanmaken
@@ -29,7 +29,7 @@ Menunamen in Copilot Studio kunnen afwijken van wat hieronder staat. De stappen 
 ## Stap 3: Knowledge uploaden
 
 1. Ga naar het tabblad **Knowledge** en kies **Add knowledge**.
-2. Kies **Files** en selecteer alle 9 bestanden uit `knowledge/`:
+2. Kies **Files** en selecteer alle 10 bestanden uit `knowledge/`:
    - `ai_act_requirements.md`
    - `altai_requirements.md`
    - `bio2_controls.md`
@@ -39,6 +39,7 @@ Menunamen in Copilot Studio kunnen afwijken van wat hieronder staat. De stappen 
    - `ec_ethics_guidelines.md`
    - `iso27001_controls.md`
    - `nis2_measures.md`
+   - `subcontracting_chain.md`
 3. Wordt `.md` niet geaccepteerd, hernoem dan de bestanden naar `.txt` en upload opnieuw. Houd de bestandsnamen verder gelijk, want de instructies verwijzen ernaar.
 4. Wacht tot alle bestanden de status **Ready** hebben. Dat kan enkele minuten duren.
 
@@ -58,6 +59,16 @@ Menunamen in Copilot Studio kunnen afwijken van wat hieronder staat. De stappen 
    - Zijn alle controls uit de kaders beoordeeld, of zijn er veel overgeslagen? Worden er controls overgeslagen, vraag de agent dan om elk kader control voor control door te lopen, en voeg dat toe aan de instructies.
    - Kloppen de dagtellingen bij Document Validity en de aantallen in de scorecard? Rekenen doet in Copilot het model, dus controleer dit steekproefsgewijs.
 
+## Gebruik tijdens klantopdrachten
+
+- Eén gesprek per entiteit: de klant zelf, elke leverancier en elke onderaannemer krijgen een eigen gesprek. Gooi geen documenten van meerdere partijen door elkaar.
+- De agent vraagt eerst naar de rol van de entiteit (klant, leverancier van de klant of onderaannemer), de dienst, de keten, de beoordelingsdatum en de uitvoertaal. Beantwoord dat per gesprek.
+- Zet geen klantdocumenten in de Knowledge van de agent. Alleen de kaderbestanden horen daar. Klantdocumenten gaan alleen in het chatgesprek.
+- Deel de agent alleen met het opdrachtteam en controleer met de afdeling Security/IT hoe lang chatgesprekken en geüploade bestanden in jullie omgeving bewaard worden en wie erbij kan, voordat je klantdocumenten uploadt. Controleer ook of de klantovereenkomst het gebruik van AI-tools toestaat.
+- De uitvoer is een concept ("DRAFT for auditor review"). De auditor beoordeelt statussen, severity en de RAG-score voordat iets naar de klant gaat.
+- De agent beoordeelt alleen wat in de documenten staat. Het is geen vervanging van testwerk of een auditoordeel.
+- Voorbeeld voor de keten: `sample_soc2_report.txt` noemt AWS als infrastructuur. Test een gesprek waarin CloudSafe als leverancier is en AWS als onderaannemer, en kijk of de agent SUB-02, SUB-04 en SUB-09 oppakt.
+
 ## Stap 6: Publiceren
 
 1. Klik rechtsboven op **Publish**.
@@ -67,6 +78,8 @@ Menunamen in Copilot Studio kunnen afwijken van wat hieronder staat. De stappen 
 
 - Eén agent beoordeelt de kaders na elkaar, niet parallel.
 - RAG-score en datumberekeningen worden door het model gedaan, niet door code.
+- De agent beoordeelt één entiteit per gesprek. Een overzicht van de hele keten stel je zelf samen uit de losse gesprekken.
+- Het kader `subcontracting_chain` is door mij uit algemene kennis opgesteld. Laat een DORA/NIS2-specialist artikelnummers en drempels controleren voor gebruik bij een klant.
 - Kaders worden doorzocht, niet volledig in de prompt gezet. Controls kunnen worden overgeslagen.
 - De uitvoer komt in de chat. Excel- en Word-bestanden vragen een aparte Power Automate-flow.
 

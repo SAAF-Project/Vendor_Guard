@@ -15,6 +15,9 @@ PROMPTS_DIR = HERE.parent / "prompts"
 # prompts/ files that are Python-pipeline internals, not framework knowledge
 EXCLUDED_PROMPTS = {"document_validity.md"}
 
+# Knowledge files that live in copilot_studio/ because only the Copilot agent uses them
+COPILOT_ONLY_KNOWLEDGE = ["document_validity_rules.md", "subcontracting_chain.md"]
+
 # Copilot Studio limit for agent instructions (characters)
 INSTRUCTIONS_MAX_CHARS = 8000
 
@@ -44,9 +47,11 @@ def build(out_dir: Path) -> list[Path]:
         shutil.copyfile(src, dest)
         written.append(dest)
 
-    dest = knowledge_dir / "document_validity_rules.md"
-    shutil.copyfile(HERE / "document_validity_rules.md", dest)
-    written.append(dest)
+    # Copilot-only knowledge files (not used by the Python pipeline)
+    for name in COPILOT_ONLY_KNOWLEDGE:
+        dest = knowledge_dir / name
+        shutil.copyfile(HERE / name, dest)
+        written.append(dest)
     return written
 
 

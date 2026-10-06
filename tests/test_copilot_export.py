@@ -8,6 +8,7 @@ def test_build_creates_package(tmp_path):
     names = {p.name for p in written}
     assert "agent_instructions.md" in names
     assert "document_validity_rules.md" in names
+    assert "subcontracting_chain.md" in names
     for fw in ("iso27001_controls.md", "nis2_measures.md", "cbw_requirements.md",
                "dora_requirements.md", "bio2_controls.md", "ai_act_requirements.md",
                "altai_requirements.md", "ec_ethics_guidelines.md"):
@@ -58,3 +59,10 @@ def test_rebuild_removes_stale_knowledge_files(tmp_path):
     stale.write_text("stale")
     copilot_build.build(tmp_path)
     assert not stale.exists()
+
+
+def test_instructions_cover_engagement_roles():
+    text = (copilot_build.HERE / "agent_instructions.md").read_text(encoding="utf-8")
+    for needle in ("Subcontractor", "Vendor of the client", "Client (self-assessment)",
+                   "DRAFT for auditor review", "Subcontracting Chain"):
+        assert needle in text
