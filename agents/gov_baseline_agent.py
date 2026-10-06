@@ -1,5 +1,5 @@
-import anthropic
-from agents.base import load_prompt, extract_json
+from agents.llm import complete
+from agents.base import load_prompt, extract_json_list
 from models.finding import Finding
 
 MODEL = "claude-sonnet-4-6"
@@ -34,19 +34,11 @@ def run_gov_baseline_agent(vendor_docs: str) -> list[Finding]:
     bio2 = load_prompt("bio2_controls")
     system = SYSTEM_PROMPT.format(bio2=bio2)
 
-    client = anthropic.Anthropic()
-    message = client.messages.create(
+    raw = complete(
         model=MODEL,
         max_tokens=8192,
         system=system,
-        messages=[
-            {
-                "role": "user",
-                "content": f"Please assess the following vendor documents:\n\n{vendor_docs}",
-            }
-        ],
-    )
-
-    raw = message.content[0].text.strip()
-    findings_data = extract_json(raw)
+        user=f"Please assess the following vendor documents:\n\n{vendor_docs}",
+    ).strip()
+    findings_data = extract_json_list(raw)
     return [Finding(**f) for f in findings_data]

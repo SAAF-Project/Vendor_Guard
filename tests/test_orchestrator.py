@@ -43,7 +43,7 @@ def test_build_vendor_profile_non_ai(mocker):
     }
     mock_client = MagicMock()
     mock_client.messages.create.return_value = make_mock_response(profile_data)
-    mocker.patch("agents.orchestrator.anthropic.Anthropic", return_value=mock_client)
+    mocker.patch("anthropic.Anthropic", return_value=mock_client)
 
     profile = build_vendor_profile(SAMPLE_DOCS_NON_AI)
     assert isinstance(profile, VendorProfile)

@@ -1,4 +1,4 @@
-import anthropic
+from agents.llm import complete
 from agents.base import extract_json
 from models.finding import VendorProfile
 
@@ -23,19 +23,12 @@ Return ONLY the JSON object. No preamble or markdown fences.
 
 
 def build_vendor_profile(vendor_docs: str) -> VendorProfile:
-    client = anthropic.Anthropic()
-    message = client.messages.create(
+    raw = complete(
         model=MODEL,
         max_tokens=1024,
         system=SYSTEM_PROMPT,
-        messages=[
-            {
-                "role": "user",
-                "content": f"Extract the vendor profile from these documents:\n\n{vendor_docs}",
-            }
-        ],
-    )
-    raw = message.content[0].text.strip()
+        user=f"Extract the vendor profile from these documents:\n\n{vendor_docs}",
+    ).strip()
     data = extract_json(raw)
     return VendorProfile(**data)
 

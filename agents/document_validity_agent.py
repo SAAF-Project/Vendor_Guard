@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from typing import Optional, List, Dict, Any
-import anthropic
-from agents.base import load_prompt, extract_json
+from agents.llm import complete
+from agents.base import load_prompt, extract_json_list
 from models.finding import Finding
 
 MODEL = "claude-sonnet-4-6"
@@ -157,7 +157,19 @@ def _assess_document(record: Dict[str, Any], today: date) -> List[Finding]:
 
     age_days = (today - relevant_date).days
 
-    if age_days > threshold_days:
+    if age_days < 0:
+        findings.append(Finding(
+            framework="Document Validity",
+            control_id=control_id,
+            control_name=control_name,
+            status="Partial",
+            severity="Medium",
+            evidence=f"{title}: {date_label.capitalize()} is {relevant_date.isoformat()}, "
+                     f"which is {-age_days} days in the future. Currency cannot be confirmed; "
+                     f"the date may be mis-extracted or the document may be a draft.",
+            recommendation=f"Verify the {date_label} against the source document before relying on it.",
+        ))
+    elif age_days > threshold_days:
         findings.append(Finding(
             framework="Document Validity",
             control_id=control_id,
@@ -205,21 +217,13 @@ def run_document_validity_agent(vendor_docs: str, today: date) -> List[Finding]:
     """Extract document dates via Claude, then apply validity thresholds in Python."""
     prompt_text = load_prompt("document_validity")
 
-    client = anthropic.Anthropic()
-    message = client.messages.create(
+    raw = complete(
         model=MODEL,
         max_tokens=2048,
         system=prompt_text,
-        messages=[
-            {
-                "role": "user",
-                "content": f"Extract document validity metadata from the following vendor documents:\n\n{vendor_docs}",
-            }
-        ],
-    )
-
-    raw = message.content[0].text.strip()
-    records = extract_json(raw)
+        user=f"Extract document validity metadata from the following vendor documents:\n\n{vendor_docs}",
+    ).strip()
+    records = extract_json_list(raw)
 
     findings: List[Finding] = []
     for record in records:

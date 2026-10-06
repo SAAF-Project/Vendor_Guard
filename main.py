@@ -1,8 +1,10 @@
 import argparse
 import concurrent.futures
+import os
 from datetime import date
 from pathlib import Path
 
+from agents.llm import BACKENDS, DEFAULT_BACKEND, ENV_VAR, get_backend
 from agents.orchestrator import build_vendor_profile, determine_frameworks
 from agents.security_agent import run_security_agent
 from agents.resilience_agent import run_resilience_agent
@@ -99,7 +101,15 @@ def main():
                         help="Additional vendor documents (SOC2, ISO cert, etc.)")
     parser.add_argument("--output-dir", default=Path("output"), type=Path,
                         help="Directory for output files (default: ./output)")
+    parser.add_argument("--backend", choices=BACKENDS, default=None,
+                        help="Model backend: 'api' (ANTHROPIC_API_KEY) or 'claude-code' "
+                             "(Claude Agent SDK, using your own Claude Code login). "
+                             f"Default: ${ENV_VAR} or '{DEFAULT_BACKEND}'")
     args = parser.parse_args()
+
+    if args.backend:
+        os.environ[ENV_VAR] = args.backend
+    print(f"Backend: {get_backend()}")
 
     run_pipeline(
         questionnaire_path=args.questionnaire,

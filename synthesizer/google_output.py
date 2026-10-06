@@ -8,6 +8,8 @@ import csv
 import html
 from pathlib import Path
 from models.finding import Finding, VendorProfile
+from synthesizer.memo import DRAFT_NOTICE
+from synthesizer.sanitize import csv_safe
 
 RAG_COLORS = {
     "Red": "#FF6B6B",
@@ -38,7 +40,7 @@ def write_scorecard_csv(scorecard: dict, output_path: Path):
         writer.writerow(["Framework", "RAG Status", "Total Controls", "Gaps", "Critical", "High", "Partial"])
         for framework, data in scorecard.items():
             writer.writerow([
-                framework,
+                csv_safe(framework),
                 data["rag"],
                 data.get("total", 0),
                 data.get("gaps", 0),
@@ -54,7 +56,7 @@ def write_gap_register_csv(findings: list[Finding], output_path: Path):
         writer = csv.writer(f)
         writer.writerow(["Framework", "Control ID", "Control Name", "Status", "Severity", "Evidence", "Recommendation"])
         for finding in findings:
-            writer.writerow([
+            writer.writerow([csv_safe(v) for v in (
                 finding.framework,
                 finding.control_id,
                 finding.control_name,
@@ -62,7 +64,7 @@ def write_gap_register_csv(findings: list[Finding], output_path: Path):
                 finding.severity,
                 finding.evidence,
                 finding.recommendation,
-            ])
+            )])
 
 
 def write_audit_memo_html(
@@ -137,11 +139,13 @@ def write_audit_memo_html(
   tr:nth-child(even) {{ background-color: #f9f9f9; }}
   .meta {{ color: #666; margin-bottom: 32px; }}
   .memo {{ background: #f8f8f8; border-left: 4px solid #2c3e50; padding: 20px; margin: 16px 0; }}
+  .draft {{ background: #fff4e5; border-left: 4px solid #e67e22; padding: 10px 14px; }}
 </style>
 </head>
 <body>
 
 <h1>Vendor Risk Assessment: {html.escape(profile.name)}</h1>
+<p class="draft"><strong>{html.escape(DRAFT_NOTICE)}</strong></p>
 <div class="meta">
   <strong>Sector:</strong> {html.escape(profile.sector)} &nbsp;|&nbsp;
   <strong>Services:</strong> {html.escape(", ".join(profile.services))} &nbsp;|&nbsp;
