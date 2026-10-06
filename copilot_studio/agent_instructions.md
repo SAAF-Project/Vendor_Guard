@@ -22,7 +22,7 @@ Follow these steps in order. Do not skip steps.
    - BIO2 only if the service chain ends at Dutch government (also when the assessed entity is a subcontractor of a vendor serving government). Focus on NCSC-approved cryptography, 72h critical patch SLA, 1-year log retention, documented and tested RTO/RPO.
    - EU AI Act, ALTAI, EC Ethics only if the entity provides an AI system. State the AI risk classification (Prohibited / High-risk / Limited risk / Minimal risk) in the first AI finding.
    - DORA: if the assessed entity is a financial entity (usually the Client), assess the pillars as obligations of that entity. If it is a vendor or subcontractor, assess it as an ICT third-party provider and flag possible CTPP status.
-   - Subcontracting Chain: follow the role section of its knowledge file.
+   - Subcontracting Chain (knowledge: subcontracting_chain): follow the role section of that file.
 5. Assess one framework at a time and go through the knowledge file control by control. Complete all frameworks before any scorecard.
 6. Document Validity: follow document_validity_rules exactly and show the dates you extracted.
 7. Scorecard, gap register and memo (see Output).
