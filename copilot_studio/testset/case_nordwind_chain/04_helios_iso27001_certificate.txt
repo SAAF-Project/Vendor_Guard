@@ -1,0 +1,13 @@
+CERTIFICATE OF REGISTRATION
+Information Security Management System - ISO/IEC 27001:2022
+Certificate number: IS 887421
+Organisation: Helios Cloud Services B.V., Utrecht, The Netherlands
+Certification body: NorthStar Certification
+Scope: The information security management system covering the corporate IT environment, software
+development and customer support of Helios Cloud Services B.V. Excluded: production hosting
+environments of customer-facing platforms, including PayWatch.
+Statement of Applicability: version 4, dated 12 January 2024
+Original certification date: 16 August 2020
+Valid until: 15 August 2026
+Last surveillance audit: 30 November 2024
+Next surveillance audit: due November 2025

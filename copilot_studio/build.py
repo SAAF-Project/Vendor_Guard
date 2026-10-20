@@ -11,6 +11,7 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 PROMPTS_DIR = HERE.parent / "prompts"
+OVERRIDES_DIR = HERE / "knowledge"
 
 # prompts/ files that are Python-pipeline internals, not framework knowledge
 EXCLUDED_PROMPTS = {"document_validity.md"}
@@ -40,10 +41,14 @@ def build(out_dir: Path) -> list[Path]:
     written = [out_dir / "agent_instructions.md"]
     (out_dir / "agent_instructions.md").write_text(instructions, encoding="utf-8")
 
-    for src in sorted(PROMPTS_DIR.glob("*.md")):
-        if src.name in EXCLUDED_PROMPTS:
-            continue
-        dest = knowledge_dir / src.name
+    # A file in copilot_studio/knowledge/ overrides the same-named file in prompts/.
+    # This lets the Copilot edition use fuller framework text without changing the
+    # shorter prompts the Python agents embed in their system prompts.
+    overrides = {p.name: p for p in sorted(OVERRIDES_DIR.glob("*.md"))} if OVERRIDES_DIR.exists() else {}
+    sources = {p.name: p for p in sorted(PROMPTS_DIR.glob("*.md")) if p.name not in EXCLUDED_PROMPTS}
+    sources.update(overrides)
+    for name, src in sorted(sources.items()):
+        dest = knowledge_dir / name
         shutil.copyfile(src, dest)
         written.append(dest)
 

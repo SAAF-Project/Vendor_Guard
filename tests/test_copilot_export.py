@@ -23,8 +23,23 @@ def test_pipeline_only_prompt_not_exported(tmp_path):
 def test_knowledge_matches_prompts_source(tmp_path):
     out = tmp_path / "dist"
     copilot_build.build(out)
-    src = copilot_build.PROMPTS_DIR / "dora_requirements.md"
-    assert (out / "knowledge" / "dora_requirements.md").read_text() == src.read_text()
+    src = copilot_build.PROMPTS_DIR / "cbw_requirements.md"
+    assert (out / "knowledge" / "cbw_requirements.md").read_text() == src.read_text()
+
+
+def test_copilot_override_replaces_prompt(tmp_path):
+    out = tmp_path / "dist"
+    copilot_build.build(out)
+    src = copilot_build.OVERRIDES_DIR / "dora_requirements.md"
+    built = out / "knowledge" / "dora_requirements.md"
+    assert built.read_text() == src.read_text()
+    assert built.read_text() != (copilot_build.PROMPTS_DIR / "dora_requirements.md").read_text()
+
+
+def test_every_override_matches_a_prompt_name():
+    prompt_names = {p.name for p in copilot_build.PROMPTS_DIR.glob("*.md")}
+    for p in copilot_build.OVERRIDES_DIR.glob("*.md"):
+        assert p.name in prompt_names, f"{p.name} overrides nothing in prompts/"
 
 
 def test_instructions_within_copilot_limit():
