@@ -53,6 +53,11 @@ Review status: written from general knowledge. Verify article numbers and the te
 - Designation of CTPPs by the ESAs (EBA, EIOPA, ESMA) based on systemic impact, dependency, substitutability and number of financial entities served. A Lead Overseer exercises direct oversight (information requests, inspections, recommendations, fees). CTPP status does not reduce the financial entity's own responsibility.
 - Vendor cue: does the vendor serve many financial entities or provide a hard-to-substitute service, and has it established an EU legal entity if non-EU? State "may qualify as CTPP" only with a reason from the documents.
 
+## How to assess
+- Vendor or subcontractor: give each of DORA-5 and DORA-6 one row only if the documents show it matters; assess DORA-8 to DORA-14, DORA-17 to DORA-19, DORA-24 to DORA-26 as capabilities the provider shows; assess DORA-28 to DORA-30 as the contract and subcontracting position seen from the client. Combine DORA-30(2)(a) to (i) and DORA-30(3)(a) to (f) in one row each unless a sub-point has its own finding. Do not invent IDs beyond those in this file.
+- Financial entity (client): assess all of Chapters II to V as its own obligations; DORA-28(3), 28(4), 28(8), 29 and 30 are usually where gaps are.
+- CTPP: only say the entity "may qualify" with a reason taken from the documents; otherwise write "cannot be determined from the documents".
+
 ## Key questions to assess
 1. Is there a documented ICT risk management framework approved by management and reviewed yearly (Art.5, 6)?
 2. Is there an ICT asset inventory and a mapping of critical functions to assets and dependencies (Art.8)?

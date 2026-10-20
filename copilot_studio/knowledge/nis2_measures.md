@@ -5,6 +5,8 @@ Review status: written from general knowledge. Verify against the directive text
 ## Scope (Art.2 to 3)
 Essential and important entities in listed sectors (energy, transport, banking, financial market infrastructure, health, drinking water, waste water, digital infrastructure, ICT service management (B2B), public administration, space; and important: postal, waste, chemicals, food, manufacturing, digital providers, research). Size threshold: medium and large. Managed service providers, data centre, cloud and DNS providers are in scope. Financial entities under DORA are covered by DORA as lex specialis for ICT risk management and incident reporting.
 
+Applicability depends on sector and size, which the documents may not show. State the assumption you make and mark it for the auditor. For Art.23 use control ID NIS2-23.
+
 ## Governance (Art.20)
 - NIS2-GOV-1 Management body approves cybersecurity risk-management measures and oversees implementation.
 - NIS2-GOV-2 Management body members follow training; accountable and can be held liable.

@@ -9,7 +9,7 @@ def test_build_creates_package(tmp_path):
     assert "agent_instructions.md" in names
     assert "document_validity_rules.md" in names
     assert "subcontracting_chain.md" in names
-    for fw in ("iso27001_controls.md", "nis2_measures.md", "cbw_requirements.md",
+    for fw in ("iso27001_controls.md", "nis2_measures.md", "bio2_controls.md",
                "dora_requirements.md", "bio2_controls.md", "ai_act_requirements.md",
                "altai_requirements.md", "ec_ethics_guidelines.md"):
         assert fw in names
@@ -23,8 +23,8 @@ def test_pipeline_only_prompt_not_exported(tmp_path):
 def test_knowledge_matches_prompts_source(tmp_path):
     out = tmp_path / "dist"
     copilot_build.build(out)
-    src = copilot_build.PROMPTS_DIR / "cbw_requirements.md"
-    assert (out / "knowledge" / "cbw_requirements.md").read_text() == src.read_text()
+    src = copilot_build.PROMPTS_DIR / "bio2_controls.md"
+    assert (out / "knowledge" / "bio2_controls.md").read_text() == src.read_text()
 
 
 def test_copilot_override_replaces_prompt(tmp_path):
