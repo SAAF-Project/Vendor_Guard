@@ -317,7 +317,7 @@ This agent was designed for the [SAAF Project](https://saafproject.com) (Shared 
 
 ## Guardrails
 
-The agent code runs no shell commands. No command prohibited by SAAF's `regulatory/guardrails/allowed-commands.md` (`rm`, `sudo`, `curl`, `wget`, `ssh`, `scp`, `chmod`, `chown`, `cron`, runtime `pip install`) appears in it. Dependencies are installed once, before use (see *Setup*). The `claude-code` backend starts Claude Code with no built-in tools and no MCP servers (see *Security*). The `vendorguard` launcher only starts `main.py`, `webui/server.py` or `pytest` from the repository's own virtual environment.
+The agent code runs no shell commands. No command prohibited by SAAF's `regulatory/guardrails/allowed-commands.md` (`rm`, `sudo`, `curl`, `wget`, `ssh`, `scp`, `chmod`, `chown`, `cron`, runtime `pip install`) appears in it. Dependencies are installed once, before use (see *Setup*). The `claude-code` backend starts Claude Code with no built-in tools and no MCP servers (see *Security*). The `vendorguard` launcher uses only the repository's own virtual environment: it checks whether the Agent SDK is importable, then starts `main.py`, `webui/server.py` or `pytest`. It prints install commands but never runs them.
 
 ## Maintainer, licence and plan
 
