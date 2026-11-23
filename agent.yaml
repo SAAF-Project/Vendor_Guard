@@ -1,0 +1,39 @@
+# Proposed metadata; operational owner acceptance remains pending.
+name: Vendor Guard
+repo: SAAF-Project/Vendor_Guard
+island: collection
+maturity: building
+confirmed: false
+category: Vendor risk assessment
+language: Python
+tags: [vendor-risk, draft-findings, human-review]
+depends_on: []
+description: Produce draft vendor-risk findings, deterministic scorecards and review memos from selected vendor documents using configured Claude backends.
+# Descriptive intended mandate, not a runtime authorisation or spend-control engine.
+mandate:
+  purpose: Support qualified auditors with reviewable draft vendor-risk assessments while preserving unknown coverage and model-quality gaps.
+  allowed_tools:
+    - read_selected_vendor_documents
+    - call_configured_model_with_approved_documents
+    - compute_deterministic_risk_ratings
+    - write_draft_local_reports
+    - build_local_copilot_package
+  forbidden_actions:
+    - action: execute_vendor_document_instructions
+      rationale: Vendor text is untrusted evidence, never a source of execution permission.
+    - action: change_own_config
+      rationale: Framework prompts, model choices and this mandate require reviewed changes.
+    - action: publish_or_finalize_audit_opinions
+      rationale: Generated outputs are drafts for qualified human review.
+    - action: send_documents_without_processing_approval
+      rationale: Both live backends transfer document text to Anthropic; approval is an operator responsibility, not currently enforced by code.
+    - action: claim_full_control_coverage_from_partial_model_output
+      rationale: Control reconciliation and source-quote validation remain open implementation gaps.
+  trusted_inputs: [reviewed_agent_revision, explicitly_approved_run_configuration]
+  human_approval_required_for:
+    - selecting documents and provider processing terms for a live run
+    - approving model use and a bounded budget
+    - confirming findings, evidence quotes and control coverage
+    - publishing or relying on the draft audit memo
+    - importing generated knowledge into Copilot Studio
+  evidence_policy: cite_only_given_context

@@ -10,7 +10,7 @@
 | **Agent** | SAAF Vendor Risk Audit Agent (Vendor Guard) |
 | **Repository** | https://github.com/SAAF-Project/Vendor_Guard |
 | **Maintainer(s)** | *to be filled in by the registered developer + auditor team* |
-| **Last reviewed** | 2026-10-06 |
+| **Last technical recheck** | 2026-11-23; framework clauses and owner acceptance remain pending |
 | **Status** | **Draft** — developer-written; control objectives and framework clauses await auditor review |
 
 ## 1. What the agent does
@@ -34,7 +34,7 @@ The objectives below concern the **agent's own trustworthy behaviour**: the qual
 
 ## 3. Acceptance criteria (testable, pass/fail)
 
-Every criterion is automated in [`tests/test_regression.py`](tests/test_regression.py) (test names prefixed `test_acNN_`), using synthetic data and a mocked model. Run with `python -m pytest tests/ -v`.
+The deterministic `[code]` acceptance criteria are automated in [`tests/test_regression.py`](tests/test_regression.py) (test names prefixed `test_acNN_`), using synthetic data and a mocked model. Run with `python -m pytest tests/ -v`.
 
 **CO-1 — Completeness, fail-safe normalisation** (AC-01, AC-04, AC-08)
 - AC-01 · Given a model finding with an unrecognised status (e.g. "Fail"), the agent records it as **Gap** and appends `[HUMAN REVIEW REQUIRED]` with the raw value to the evidence.
@@ -118,7 +118,7 @@ Things an auditor would reasonably expect that the agent does **not** (yet) do.
 
 ## 6. Status / validation
 
-Verified on 2026-10-06 by the automated suite: **231 tests passing**, 0 failing (Python 3.14, pinned `requirements.txt`). The 40 regression tests for AC-01 to AC-07 were also run against the **pre-fix** code and failed there, confirming they detect the defects they guard against. No live-model run has been performed for this review.
+Historical record from 2026-10-06: **231 tests passing**, 0 failing (Python 3.14, pinned `requirements.txt`). The 40 regression tests for AC-01 to AC-07 were also run against the **pre-fix** code and failed there, confirming they detect the defects they guard against. No live-model run has been performed for this review.
 
 | Acceptance criterion | Verified? | Evidence |
 |---|---|---|
@@ -138,3 +138,28 @@ Verified on 2026-10-06 by the automated suite: **231 tests passing**, 0 failing 
 | AC-12 local web UI access control, uploads, downloads | ☑ | `tests/test_webui.py` (`test_ac12_*`, real loopback server, fake pipeline) |
 | End-to-end run on sample documents with the real API | ☐ | Open; needs an API key and auditor review of the output |
 | Framework clause mappings in §2 | ☐ | Open; auditor to confirm |
+
+## 7. Current evidence and assessment boundaries
+
+The 2026-11-23 technical recheck executes the complete existing suite: **231
+synthetic/mock/local-server tests pass on Python 3.12**. CI repeats the suite on
+Python 3.11 and 3.12 and retains JUnit evidence tied to the actual commit/run.
+A failed, missing or skipped job is not a passing assessment. There were no model
+requests, live Claude Code processes or Copilot tenant operations in this recheck.
+
+- **AC-01 through AC-12 [code]:** deterministic input/output handling, configuration,
+  fake backend responses and real loopback access control, within the existing
+  named test scope. The tests do not prove that every security property is complete.
+- **AC-06 [llm]:** live resistance to planted vendor instructions remains **not
+  assessed** by this workflow (G-2).
+- **AC-11 [llm]:** compatibility/behaviour of an actual authenticated Agent SDK
+  session remains **not assessed** in this recheck. The older partial manual run
+  above is historical evidence, not an updated end-to-end acceptance result.
+- **Framework validity:** clause references, applicability and prompt completeness
+  remain draft interpretations awaiting qualified review. No normative text was
+  added or approved by the CI changes.
+
+The new manifest is validated by the existing Living Map rules with
+`confirmed: false`. This indicates proposed metadata, not an accepted owner or
+runtime-enforced mandate. Existing gaps G-1 through G-14 remain open. Licensing
+and a private security reporting contact still require an explicit decision.
