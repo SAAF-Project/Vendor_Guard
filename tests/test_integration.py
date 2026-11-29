@@ -40,7 +40,8 @@ RESILIENCE_FINDINGS = [
 
 def make_mock_response(data):
     mock_msg = MagicMock()
-    mock_msg.content = [MagicMock()]
+    mock_msg.stop_reason = "end_turn"
+    mock_msg.content = [MagicMock(type="text")]
     mock_msg.content[0].text = json.dumps(data) if isinstance(data, (dict, list)) else data
     return mock_msg
 

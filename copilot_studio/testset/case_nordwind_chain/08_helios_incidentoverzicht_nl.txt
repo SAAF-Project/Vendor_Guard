@@ -1,0 +1,23 @@
+HELIOS CLOUD SERVICES B.V.
+INCIDENTENOVERZICHT PAYWATCH (intern, ten behoeve van klant Nordwind Pay)
+Opgesteld door: Service Management, peildatum overzicht: 30-09-2026
+Taal: Nederlands
+
+Incidenten met klantimpact, 01-10-2025 tot en met 30-09-2026
+
+INC-2025-114 | ontdekt 14-11-2025 | ernst P3 | storing batchverwerking 3 uur | klant geinformeerd 14-11-2025
+INC-2026-007 | ontdekt 19-01-2026 | ernst P1 | ongeautoriseerde toegang tot een beheeromgeving
+  via gecompromitteerd beheerdersaccount zonder tweede factor (legacy-account) | impact: leesrechten
+  op transactiemetadata van 3 klanten gedurende ongeveer 9 uur | bevestigd 21-01-2026 |
+  klanten geinformeerd 27-01-2026 | oorzaak: legacy beheerdersaccount buiten MFA-beleid |
+  maatregel: account uitgeschakeld, MFA-controle uitgebreid
+INC-2026-031 | ontdekt 12-03-2026 | ernst P2 | tailgating-incident bij colocatie Frankfurt
+  (onderaannemer): onbekende persoon gevolgd door toegangspoort | onderzoek door Rhine, geen
+  datadiefstal vastgesteld | verslag Rhine ontvangen 02-04-2026 | klant geinformeerd 08-04-2026
+
+Logretentie
+Logbestanden van PayWatch worden 90 dagen bewaard (hot storage). Er is geen langere archivering.
+
+Opmerking
+Dit overzicht is niet gecontroleerd door een onafhankelijke partij. Gegevens over de Nordwind-omgeving
+zijn niet gescheiden van die van andere klanten.

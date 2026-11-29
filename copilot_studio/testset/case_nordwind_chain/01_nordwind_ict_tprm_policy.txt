@@ -1,0 +1,41 @@
+NORDWIND PAY B.V.
+ICT THIRD-PARTY RISK MANAGEMENT POLICY AND SELF-ASSESSMENT
+Entity type: Payment institution (PSD2 licence), Amsterdam, The Netherlands
+Document owner: Head of Operational Risk
+Version: 2.3
+(Date of last update: not stated)
+
+1. PURPOSE
+Nordwind Pay B.V. ("Nordwind") relies on third parties for ICT services. This policy sets out how
+Nordwind manages these relationships. Nordwind is a financial entity under DORA.
+
+2. REGISTER OF ARRANGEMENTS
+Nordwind maintains a vendor list in a spreadsheet owned by Procurement. It lists vendor name,
+contract owner and contract end date. The list is reviewed "when needed". The list does not record
+which services support critical or important functions, nor subcontractors, nor processing locations.
+
+3. DUE DILIGENCE
+Before onboarding, vendors complete the standard security questionnaire (Annex A). Questionnaire
+answers are accepted as provided. Independent assurance reports are requested for "major" vendors
+but there is no defined threshold for "major".
+
+4. CONTRACTS
+The standard contract template contains confidentiality and data protection clauses. Audit rights,
+termination assistance and subcontracting conditions are negotiated case by case.
+
+5. MONITORING
+Vendor performance is discussed in a quarterly service meeting. Assurance reports are filed by
+Procurement when received. Nordwind does not currently document whether the complementary user
+entity controls (CUECs) in vendor SOC reports have been implemented.
+
+6. EXIT
+Exit strategies are "to be developed for critical vendors in 2027".
+
+7. INCIDENTS
+Major ICT incidents are reported to De Nederlandsche Bank (DNB) by the CISO. The incident policy
+sets an initial report "as soon as practicable". Vendors must inform Nordwind "promptly".
+
+8. HELIOS CLOUD SERVICES
+Helios Cloud Services B.V. hosts Nordwind's transaction monitoring platform (PayWatch). The service
+processes cardholder and customer personal data. Helios was onboarded in 2023. Nordwind considers the
+service important but has not formally classified it as supporting a critical or important function.

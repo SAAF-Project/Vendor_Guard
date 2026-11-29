@@ -28,10 +28,18 @@ class FakeTextBlock:
 
 
 @dataclass
+class FakeThinkingBlock:
+    thinking: str
+    signature: str
+
+
+@dataclass
 class FakeAssistantMessage:
     content: list
     model: str = "fake"
     error: str | None = None
+    stop_reason: str | None = None
+    parent_tool_use_id: str | None = None
 
 
 @dataclass
@@ -41,6 +49,52 @@ class FakeResultMessage:
     result: str | None = None
     errors: list | None = None
     api_error_status: int | None = None
+    stop_reason: str | None = "end_turn"
+    terminal_reason: str | None = "completed"
+    permission_denials: list | None = None
+    deferred_tool_use: Any = None
+    origin: dict[str, Any] | None = None
+
+
+@dataclass
+class FakeUserMessage:
+    content: str | list
+
+
+@dataclass
+class FakeStreamEvent:
+    event: dict
+
+
+@dataclass
+class FakeSystemMessage:
+    subtype: str
+    data: dict
+
+
+@dataclass
+class FakeTaskStartedMessage(FakeSystemMessage):
+    tool_use_id: str | None = None
+    task_type: str | None = None
+
+
+@dataclass
+class FakeTaskProgressMessage(FakeSystemMessage):
+    usage: dict[str, int]
+    tool_use_id: str | None = None
+    last_tool_name: str | None = None
+
+
+@dataclass
+class FakeTaskNotificationMessage(FakeSystemMessage):
+    tool_use_id: str | None = None
+    usage: dict[str, int] | None = None
+
+
+@dataclass
+class FakeTaskUpdatedMessage(FakeSystemMessage):
+    task_id: str
+    patch: dict[str, Any]
 
 
 @dataclass
@@ -51,6 +105,7 @@ class FakeClaudeAgentOptions:
     setting_sources: Any = None
     strict_mcp_config: bool = False
     max_turns: int | None = None
+    include_partial_messages: bool = False
     extra: dict = field(default_factory=dict)
 
 
@@ -59,6 +114,14 @@ def make_fake_sdk(query):
     module.AssistantMessage = FakeAssistantMessage
     module.ResultMessage = FakeResultMessage
     module.TextBlock = FakeTextBlock
+    module.ThinkingBlock = FakeThinkingBlock
+    module.UserMessage = FakeUserMessage
+    module.StreamEvent = FakeStreamEvent
+    module.SystemMessage = FakeSystemMessage
+    module.TaskStartedMessage = FakeTaskStartedMessage
+    module.TaskProgressMessage = FakeTaskProgressMessage
+    module.TaskNotificationMessage = FakeTaskNotificationMessage
+    module.TaskUpdatedMessage = FakeTaskUpdatedMessage
     module.ClaudeAgentOptions = FakeClaudeAgentOptions
     module.query = query
     return module

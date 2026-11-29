@@ -26,7 +26,7 @@ tests/               — pytest test suite
 ```
 
 ## Tech Stack
-- Python 3.12+
+- Python 3.11+; CI tests 3.11 and 3.12
 - Anthropic Claude API (`anthropic` SDK)
 - Pydantic v2 for data models
 - pypdf, python-docx, openpyxl for document I/O
@@ -49,4 +49,6 @@ pytest tests/ -v
 - All framework requirements live as markdown in `prompts/`
 - Output goes to `output/` directory (both Office and Google Workspace formats)
 - Use concurrent.futures for parallel agent execution
-- Environment variable `ANTHROPIC_API_KEY` must be set
+- `ANTHROPIC_API_KEY` is only needed for an explicitly authorised live API run; offline tests remove credentials and block real clients. The optional Claude Code backend uses its own configured authentication.
+- CI installs `requirements-ci.txt` with hashes; regenerate it from the unchanged source pins in `requirements.txt` when dependencies change.
+- `agent.yaml` has `confirmed: false`: operational owner acceptance remains pending. Do not turn mocked tests into a claim of live-model or regulatory assurance.

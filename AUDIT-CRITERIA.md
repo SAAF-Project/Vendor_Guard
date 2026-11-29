@@ -10,7 +10,7 @@
 | **Agent** | SAAF Vendor Risk Audit Agent (Vendor Guard) |
 | **Repository** | https://github.com/SAAF-Project/Vendor_Guard |
 | **Maintainer(s)** | *to be filled in by the registered developer + auditor team* |
-| **Last reviewed** | 2026-10-06 |
+| **Last technical recheck** | 2026-11-23; framework clauses and owner acceptance remain pending |
 | **Status** | **Draft** — developer-written; control objectives and framework clauses await auditor review |
 
 ## 1. What the agent does
@@ -34,14 +34,15 @@ The objectives below concern the **agent's own trustworthy behaviour**: the qual
 
 ## 3. Acceptance criteria (testable, pass/fail)
 
-Every criterion is automated in [`tests/test_regression.py`](tests/test_regression.py) (test names prefixed `test_acNN_`), using synthetic data and a mocked model. Run with `python -m pytest tests/ -v`.
+The deterministic `[code]` acceptance criteria are automated in [`tests/test_regression.py`](tests/test_regression.py) (test names prefixed `test_acNN_`), using synthetic data and a mocked model. Run with `python -m pytest tests/ -v`.
 
 **CO-1 — Completeness, fail-safe normalisation** (AC-01, AC-04, AC-08)
 - AC-01 · Given a model finding with an unrecognised status (e.g. "Fail"), the agent records it as **Gap** and appends `[HUMAN REVIEW REQUIRED]` with the raw value to the evidence.
 - AC-01 · Given an unrecognised severity (e.g. "Extreme"), the agent records **High** and flags it the same way.
 - AC-01 · Given a known synonym ("Non-Compliant", "Informational", "n/a"), the agent maps it to the canonical value **without** a review flag.
 - AC-01 · Given a finding with a missing field or a non-text status/severity, the agent rejects it (validation error) rather than inventing a value.
-- AC-04 · Given a model response cut off mid-array, the agent keeps the complete findings **and logs a warning** that later findings are missing.
+- AC-04 · **Historical criterion, retained for provenance:** Given a model response cut off mid-array, the agent keeps the complete findings **and logs a warning** that later findings are missing.
+  **2026-11-29 implementation exception / proposed replacement:** this salvage behaviour could produce an ordinary Green scorecard from incomplete findings. The implementation now rejects incomplete provider termination, malformed/mixed content, and truncated or ambiguous full JSON before reporting. One complete JSON fence and the existing list/object/findings-wrapper shapes remain supported. The old salvage requirement is no longer satisfied; this bounded defect repair is not silent adoption of a new organisation-wide norm. AC-04 keeps its ID for the next criteria review.
 - AC-04 · Given a response that is not JSON at all, the agent raises an error; it does not return an empty, "clean" result.
 - AC-04 · Given a single JSON object instead of an array, every agent still returns that finding.
 - AC-08 · Given a full run, every finding from every agent appears in both gap registers (CSV and XLSX row counts match), and all six output files are written.
@@ -75,7 +76,7 @@ Every criterion is automated in [`tests/test_regression.py`](tests/test_regressi
 - AC-05 · Given HTML or script in vendor name, services, findings or memo text, the HTML memo contains no executable markup.
 - AC-12 · Given the local web UI, it listens on 127.0.0.1 only; any API call without the per-session token, or with a non-local `Host` header, is refused (403), so another website cannot start a run or read results.
 - AC-12 · Given an upload, filenames are reduced to safe basenames inside the run directory; only one questionnaire, PDF/DOCX/XLSX/TXT, ≤ 50 MB and one run at a time are accepted.
-- AC-12 · Given a finished run, only the six whitelisted output files can be downloaded; given a failed run, the error is shown and **no** files are offered; warnings (e.g. truncation) reach the page.
+- AC-12 · Given a finished run, only the six whitelisted output files can be downloaded; given a failed run, the error is shown and **no** files are offered; warnings reach the page; incomplete responses now take the failure path described under AC-04.
 
 **CO-6 — Human oversight** (AC-01, AC-10)
 - AC-10 · Given any memo (DOCX or HTML), a notice that it is an AI-assisted draft requiring auditor review appears above the memo body.
@@ -118,14 +119,14 @@ Things an auditor would reasonably expect that the agent does **not** (yet) do.
 
 ## 6. Status / validation
 
-Verified on 2026-10-06 by the automated suite: **231 tests passing**, 0 failing (Python 3.14, pinned `requirements.txt`). The 40 regression tests for AC-01 to AC-07 were also run against the **pre-fix** code and failed there, confirming they detect the defects they guard against. No live-model run has been performed for this review.
+Historical record from 2026-10-06: **231 tests passing**, 0 failing (Python 3.14, pinned `requirements.txt`). The 40 regression tests for AC-01 to AC-07 were also run against the **pre-fix** code and failed there, confirming they detect the defects they guard against. No live-model run has been performed for this review.
 
 | Acceptance criterion | Verified? | Evidence |
 |---|---|---|
 | AC-01 fail-safe normalisation & review flag | ☑ | `test_ac01_*` (automated, mocked) |
 | AC-02 RAG rule | ☑ | `test_ac02_*` |
 | AC-03 document currency | ☑ | `test_ac03_*`, `tests/test_document_validity_agent.py` |
-| AC-04 robust parsing, no silent loss | ☑ | `test_ac04_*` |
+| AC-04 parsing / historical salvage | Changed contract | Original test names retained; salvage expectation replaced by failure. `test_ac04_*`, `tests/test_response_completeness.py`; explicit exception above, review pending |
 | AC-05 formula / script injection | ☑ | `test_ac05_*` |
 | AC-06 untrusted-input plumbing | ☑ | `test_ac06_*` |
 | AC-06 live prompt-injection resistance | ☐ | Open; needs A1 stress test (G-2) |
@@ -138,3 +139,39 @@ Verified on 2026-10-06 by the automated suite: **231 tests passing**, 0 failing 
 | AC-12 local web UI access control, uploads, downloads | ☑ | `tests/test_webui.py` (`test_ac12_*`, real loopback server, fake pipeline) |
 | End-to-end run on sample documents with the real API | ☐ | Open; needs an API key and auditor review of the output |
 | Framework clause mappings in §2 | ☐ | Open; auditor to confirm |
+
+## 7. Current evidence and assessment boundaries
+
+The 2026-11-29 technical recheck preserves the original 241 test cases from the
+current default and contributor #10, with honest provider metadata and two deliberate
+AC-04 expectation changes. **291 synthetic/mock/local-server tests pass on Python 3.12**,
+including 50 new completeness/PDF cases. CI repeats the suite on
+Python 3.11 and 3.12 and retains JUnit evidence tied to the actual commit/run.
+A failed, missing or skipped job is not a passing assessment. There were no model
+requests, live Claude Code processes or Copilot tenant operations in this recheck.
+
+- **AC-01 through AC-12 [code]:** deterministic input/output handling, configuration,
+  fake backend responses and real loopback access control, within the existing
+  named test scope. The tests do not prove that every security property is complete.
+- **AC-06 [llm]:** live resistance to planted vendor instructions remains **not
+  assessed** by this workflow (G-2).
+- **AC-11 [llm]:** compatibility/behaviour of an actual authenticated Agent SDK
+  session remains **not assessed** in this recheck. The older partial manual run
+  above is historical evidence, not an updated end-to-end acceptance result.
+- **Framework validity:** clause references, applicability and prompt completeness
+  remain draft interpretations awaiting qualified review. No normative text was
+  added or approved by the CI changes.
+
+The new manifest is validated by the existing Living Map rules with
+`confirmed: false`. This indicates proposed metadata, not an accepted owner or
+runtime-enforced mandate. Existing gaps G-1 through G-14 remain open. Licensing
+and a private security reporting contact still require an explicit decision.
+
+Response-completeness evidence is separate from semantic coverage: the regression
+that previously salvaged one Compliant finding now raises before the scorecard,
+leaves all six existing reports unchanged and performs no automatic application
+retry. An explicit empty array remains a valid structural response; G-4 control
+coverage is still open. Model accuracy, source citation verification, budgets,
+SDK-internal retries, report-write atomicity and live-provider effectiveness are
+not established by this repair. The optional Agent SDK type contract was inspected
+at its existing 0.2.153 tag; its native process was not installed or invoked.

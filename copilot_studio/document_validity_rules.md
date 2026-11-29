@@ -11,6 +11,7 @@ Task: for each vendor document, extract the date fields below and judge whether 
 | ISO 27001 / ISO 9001 certificate | certificate expiry ("Valid until") and last surveillance audit date | IAF MD 5 / ISO/IEC 17021-1 |
 | DORA questionnaire | completion or last updated date | EBA/GL/2022/09 ICT TPRM Guidelines |
 | Vendor questionnaire | completion or last updated date | ISACA Third-Party Risk Management |
+| Contract, MSA, SLA, policy that has a stated effective date | no currency check; check only that the term has not ended | Contract term |
 | Other | completion date, if any | General due diligence standard |
 
 ## Thresholds (age = assessment date minus extracted date, in days)
@@ -29,6 +30,10 @@ ISO 27001 / ISO 9001 certificate expiry:
 ISO surveillance audit (only if a surveillance date is stated):
 - more than 365 days ago: Gap, High, control ID ISO-SURVEILLANCE, per IAF MD 5 surveillance audits must be annual.
 - otherwise: no finding.
+
+Contracts and agreements: not subject to the 12-month rule. If the contract term has ended or ends within 90 days, record Partial (Medium); otherwise Not Applicable with reason "contract, no currency requirement". A policy or other document without any date: Partial, Low.
+
+Date formats: accept DD-MM-YYYY, "31 March 2025", "31 maart 2025" and ISO format; always show the converted date as YYYY-MM-DD.
 
 ## Finding fields
 

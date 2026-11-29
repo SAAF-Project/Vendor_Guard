@@ -1,0 +1,41 @@
+SOC 2 TYPE II REPORT
+Independent Service Auditor's Report
+Service Organization: Helios Cloud Services B.V., Utrecht, The Netherlands
+System: PayWatch transaction monitoring platform (production environment)
+Report Period: 1 April 2024 - 31 March 2025
+Report Date: 20 May 2025
+Prepared by: Fieldstone Assurance LLP
+Trust Services Criteria: Security, Availability
+
+SECTION 1: AUDITOR'S OPINION (QUALIFIED)
+In our opinion, except for the matter described in the Basis for Qualified Opinion paragraph, the
+controls were suitably designed and operated effectively throughout the period.
+
+BASIS FOR QUALIFIED OPINION
+Control CC6.2 (periodic review of user access): The service organization stated that privileged
+access reviews are performed quarterly. In 2 of 4 quarters no evidence of review was available.
+Control CC6.1: 3 of 25 sampled leavers retained system access longer than 5 business days.
+
+SECTION 2: EXCEPTIONS NOTED
+CC7.4 Incident response: in 1 of 3 sampled incidents, customer notification exceeded the contractual
+timeline. Management response: process updated in March 2025.
+
+SECTION 3: SUBSERVICE ORGANIZATIONS (CARVE-OUT METHOD)
+Helios uses Rhine Datacenters GmbH (Frankfurt) for colocation and physical security. Controls at the
+subservice organization are excluded from this report (carve-out). Control objectives for physical
+security can be met only if the subservice organization's controls are suitably designed and operate
+effectively.
+
+SECTION 4: COMPLEMENTARY USER ENTITY CONTROLS (CUECs)
+User entities are responsible for:
+CUEC-1: Approving and reviewing user access to PayWatch at least quarterly.
+CUEC-2: Promptly removing users who leave.
+CUEC-3: Configuring SSO and MFA for their tenant.
+CUEC-4: Reviewing PayWatch audit logs monthly.
+CUEC-5: Notifying Helios of suspected incidents within 24 hours.
+CUEC-6: Encrypting any data sent through the file upload interface before transmission.
+
+SECTION 5: SYSTEM DESCRIPTION (EXTRACT)
+Production hosting: Rhine Datacenters, Frankfurt, Germany. Disaster recovery site: not described.
+Encryption: AES-256 at rest, TLS 1.2 or higher in transit.
+Monitoring: 24x7 SOC, log retention 6 months.
