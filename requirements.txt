@@ -1,11 +1,12 @@
 # Exact pins, including transitive dependencies, for reproducible installs.
-# Policy: avoid releases younger than 14 days; bump deliberately, never as a side effect.
+# Policy: avoid releases younger than 14 days; deliberate security fixes may override this delay.
+# 2026-11-29: pypdf 6.21.4 fixes known advisories; other pins are unchanged.
 # Install with: pip install --only-binary :all: -r requirements.txt
 
 # Runtime
 anthropic==1.6.0
 pydantic==2.13.5
-pypdf==6.19.0
+pypdf==6.21.4
 python-docx==1.2.0
 openpyxl==3.1.5
 

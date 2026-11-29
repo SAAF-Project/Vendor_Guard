@@ -7,12 +7,25 @@ CI hashlock for those same versions (uv 0.11.28); regenerate it with
 --python-version 3.11 -o requirements-ci.txt`. The Python 3.12 environment resolves
 those versions and passes `pip check`. CI verifies both Python 3.11 and 3.12 on
 Ubuntu 24.04. Installing wheel files avoids source-build scripts; it does not
-prove package integrity or safety. No packages are upgraded by this change.
+prove package integrity or safety. The 2026-11-29 follow-up changes only
+`pypdf` from 6.19.0 to 6.21.4: the complete 26-package exact set initially had
+18 known advisories, all in pypdf; the patched set has no known advisories in
+that dated scan, with no skipped packages. This is an explicit security update,
+not an automatic release-age decision. The generated PDF extraction test and
+all 291 offline/local tests pass after a fresh hash-verified installation.
+All other versions, including the Anthropic SDK, remain unchanged. Advisory
+results are time-bound and do not establish the absence of unknown defects.
 
 `requirements-claude-code.txt` adds the optional Claude Agent SDK and its bundled
 native Claude Code binary. It is not installed or invoked by these offline tests.
 The suite replaces it with a rejecting fake and uses local fake responses where
-that backend is exercised. Provider compatibility, live model identifiers,
+that backend is exercised. The existing 0.2.153 protocol definitions were inspected
+in the [official pinned source](https://github.com/anthropics/claude-agent-sdk-python/blob/v0.2.153/src/claude_agent_sdk/types.py).
+`ThinkingBlock` is supported as opaque metadata. A successful `ResultMessage`
+provides native completion; its optional `stop_reason` / `terminal_reason` may be
+absent, but explicit incomplete/error states are rejected. API fixtures also use
+real message types from the unchanged installed Anthropic SDK. This is protocol
+inspection and offline evidence, not a live process or credential test. Provider compatibility, live model identifiers,
 account terms and costs are not established by these tests.
 
 The separate manifest job uses the existing Living Map validator at
