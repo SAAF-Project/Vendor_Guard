@@ -59,6 +59,16 @@ Menunamen in Copilot Studio kunnen afwijken van wat hieronder staat. De stappen 
    - Zijn alle controls uit de kaders beoordeeld, of zijn er veel overgeslagen? Worden er controls overgeslagen, vraag de agent dan om elk kader control voor control door te lopen, en voeg dat toe aan de instructies.
    - Kloppen de dagtellingen bij Document Validity en de aantallen in de scorecard? Rekenen doet in Copilot het model, dus controleer dit steekproefsgewijs.
 
+## Zwaardere test: ketencasus Nordwind
+
+Naast de eenvoudige samples is er een moeilijke testcasus in `copilot_studio/testset/` (ook in `export/testset/`): klant Nordwind Pay, leverancier Helios, onderaannemer Rhine Datacenters. De bestanden bevatten tegenstrijdigheden, een gekwalificeerde SOC 2-opinie, een verlopen ISO-certificaat, carve-outs, een prompt-injectie en een verkeerd geplaatst document.
+
+1. Upload uit `case_nordwind_chain/` alleen de zeven bestanden, in drie aparte gesprekken (Run A, B, C, zie het antwoordsleutel-bestand).
+2. Upload `ANSWER_KEY_nordwind_chain.md` NIET naar de agent. Gebruik het alleen om de uitvoer na te lopen.
+3. Doel voor een eerste goede score: alle valstrikken afgehandeld, alle Document Validity-rijen exact, minstens 80% van de verwachte findings, geen bevindingen zonder bewijs.
+
+De kaders voor ISO 27001 (alle 93 Annex A-controls), NIS2 (Art.20 tot 23) en DORA (Art.5 tot 44) zijn uitgebreid. Ze staan in `copilot_studio/knowledge/` en vervangen in de Copilot-build de kortere versies uit `prompts/`. Ze zijn uit algemene kennis geschreven en moeten door een specialist worden gecontroleerd.
+
 ## Gebruik tijdens klantopdrachten
 
 - Eén gesprek per entiteit: de klant zelf, elke leverancier en elke onderaannemer krijgen een eigen gesprek. Gooi geen documenten van meerdere partijen door elkaar.

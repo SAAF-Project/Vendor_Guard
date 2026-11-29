@@ -1,0 +1,15 @@
+ISAE 3402 TYPE II ASSURANCE REPORT
+Service Organization: Rhine Datacenters GmbH, Frankfurt am Main, Germany
+Services: Colocation, power, cooling and physical security, Frankfurt campus FRA1
+Period: 1 April 2025 - 31 March 2026
+Report date: 28 May 2026
+Assurance provider: Brandt & Keller Wirtschaftspruefer
+Opinion: Unqualified. Controls were suitably designed and operated effectively.
+Exceptions: Control PH-07 (visitor log reviews): 2 of 52 weekly reviews missed. Management response:
+reviewer backup assigned.
+Scope note: FRA1 only. Campus FRA2 (opened January 2026) is not in scope of this report.
+Subservice organizations: Utility provider carved out.
+Complementary user entity controls: Customers maintain their own authorised-visitor lists and
+review colocation access requests within 5 business days.
+
+ISO/IEC 27001:2022 certificate (referenced in the report): valid until 10 January 2027.

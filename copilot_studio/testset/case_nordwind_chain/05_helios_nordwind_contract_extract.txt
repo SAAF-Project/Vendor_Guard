@@ -1,0 +1,25 @@
+MASTER SERVICES AGREEMENT - EXTRACT
+Parties: Nordwind Pay B.V. (Customer) and Helios Cloud Services B.V. (Supplier)
+Effective date: 1 March 2023. Initial term: 5 years.
+
+Art. 6 Subcontracting
+6.1 Supplier may engage subcontractors for the Services without prior notice to Customer.
+6.2 Supplier remains responsible for its subcontractors.
+
+Art. 7 Audit and access
+7.1 Customer may audit Supplier once per year with 60 days notice, at Customer's cost.
+7.2 Audit rights do not extend to Supplier's subcontractors.
+
+Art. 9 Incidents
+9.1 Supplier notifies Customer of a security incident within 5 business days after confirmation.
+
+Art. 11 Data location
+11.1 Customer data is stored in the European Economic Area or in a country with an adequacy decision.
+
+Art. 14 Termination
+14.1 Either party may terminate for material breach with 90 days notice.
+14.2 On termination Supplier returns Customer data in a standard format within 30 days.
+Termination assistance, transition period and exit plan: not addressed.
+
+Art. 15 Service levels
+15.1 Availability 99.5% per month. Reporting: on request.
