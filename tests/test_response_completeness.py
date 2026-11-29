@@ -14,6 +14,7 @@ from tests.conftest import (
     FakeResultMessage,
     FakeStreamEvent,
     FakeSystemMessage,
+    FakeTaskProgressMessage,
     FakeTextBlock,
     FakeThinkingBlock,
     FakeUserMessage,
@@ -223,6 +224,12 @@ def test_api_completed_typed_message_still_reaches_scorecard(mocker):
                  {}, "partial", id="partial-stream"),
     pytest.param([FakeAssistantMessage([FakeTextBlock("")], parent_tool_use_id="tool-1")],
                  {}, "tool", id="tool-associated-assistant-message"),
+    pytest.param([FakeTaskProgressMessage("task_progress", {}, {"tool_uses": 1})],
+                 {}, "task progress", id="task-progress-tool-count"),
+    pytest.param([FakeTaskProgressMessage("task_progress", {}, {"tool_uses": 0}, tool_use_id="tool-1")],
+                 {}, "task progress", id="task-progress-tool-id"),
+    pytest.param([FakeTaskProgressMessage("task_progress", {}, {"tool_uses": 0}, last_tool_name="Read")],
+                 {}, "task progress", id="task-progress-tool-name"),
 ])
 def test_sdk_tool_affected_or_partial_responses_preserve_prior_reports(
     monkeypatch, assert_rejected_pipeline, messages, terminal, reason,
@@ -238,12 +245,26 @@ def test_sdk_tool_affected_or_partial_responses_preserve_prior_reports(
     assert len(calls) == 1
 
 
-def test_sdk_status_metadata_and_empty_permission_denials_still_pass(monkeypatch):
+@pytest.mark.parametrize("kind", ["task-notification", "peer", "unknown-kind"])
+def test_sdk_injected_result_preserves_prior_reports(monkeypatch, assert_rejected_pipeline, kind):
+    monkeypatch.setenv("VENDORGUARD_BACKEND", "claude-code")
+    calls = install_fake_query(monkeypatch, [
+        FakeSystemMessage("init", {"tools": []}),
+        FakeAssistantMessage([FakeTextBlock(PASSING_FINDING)]),
+        FakeResultMessage(result=PASSING_FINDING, origin={"kind": kind}),
+    ])
+    assert_rejected_pipeline(ModelCallError, match="origin")
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize("origin", [None, {"kind": "human"}])
+def test_sdk_status_metadata_and_empty_permission_denials_still_pass(monkeypatch, origin):
     monkeypatch.setenv("VENDORGUARD_BACKEND", "claude-code")
     install_fake_query(monkeypatch, [
         FakeSystemMessage("init", {"tools": []}),
+        FakeTaskProgressMessage("task_progress", {}, {"tool_uses": 0}),
         FakeAssistantMessage([FakeTextBlock(PASSING_FINDING)]),
-        FakeResultMessage(result=None, permission_denials=[]),
+        FakeResultMessage(result=None, permission_denials=[], origin=origin),
         FakeSystemMessage("status", {"status": None}),
     ])
     findings = run_security_agent("synthetic vendor")

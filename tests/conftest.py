@@ -53,6 +53,7 @@ class FakeResultMessage:
     terminal_reason: str | None = "completed"
     permission_denials: list | None = None
     deferred_tool_use: Any = None
+    origin: dict[str, Any] | None = None
 
 
 @dataclass
@@ -69,6 +70,13 @@ class FakeStreamEvent:
 class FakeSystemMessage:
     subtype: str
     data: dict
+
+
+@dataclass
+class FakeTaskProgressMessage(FakeSystemMessage):
+    usage: dict[str, int]
+    tool_use_id: str | None = None
+    last_tool_name: str | None = None
 
 
 @dataclass
@@ -92,6 +100,7 @@ def make_fake_sdk(query):
     module.UserMessage = FakeUserMessage
     module.StreamEvent = FakeStreamEvent
     module.SystemMessage = FakeSystemMessage
+    module.TaskProgressMessage = FakeTaskProgressMessage
     module.ClaudeAgentOptions = FakeClaudeAgentOptions
     module.query = query
     return module

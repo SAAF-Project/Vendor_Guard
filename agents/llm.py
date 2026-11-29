@@ -90,6 +90,7 @@ def _complete_claude_code(*, model: str, system: str | None, user: str) -> str:
             ClaudeAgentOptions,
             ResultMessage,
             StreamEvent,
+            TaskProgressMessage,
             TextBlock,
             ThinkingBlock,
             UserMessage,
@@ -120,6 +121,10 @@ def _complete_claude_code(*, model: str, system: str | None, user: str) -> str:
                 raise ModelCallError("Claude Code returned an unexpected user message.")
             elif isinstance(message, StreamEvent):
                 raise ModelCallError("Claude Code returned an unexpected partial stream event.")
+            elif isinstance(message, TaskProgressMessage) and (
+                message.tool_use_id or message.last_tool_name or message.usage.get("tool_uses", 0) > 0
+            ):
+                raise ModelCallError("Claude Code reported tool activity in task progress.")
             elif isinstance(message, AssistantMessage):
                 if result is not None:
                     raise ModelCallError("Claude Code returned content after its result.")
@@ -155,6 +160,8 @@ def _complete_claude_code(*, model: str, system: str | None, user: str) -> str:
             raise ModelCallError(f"Claude Code reported an error{status}: {detail}")
         if result.deferred_tool_use is not None or result.permission_denials:
             raise ModelCallError("Claude Code reported a deferred or denied tool call.")
+        if result.origin is not None and result.origin.get("kind") != "human":
+            raise ModelCallError("Claude Code returned a result with an unexpected prompt origin.")
         if (result.is_error is not False or result.subtype != "success"
                 or result.stop_reason not in (None, "end_turn")
                 or result.terminal_reason not in (None, "completed")
