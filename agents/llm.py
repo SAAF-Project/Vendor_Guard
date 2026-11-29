@@ -90,7 +90,10 @@ def _complete_claude_code(*, model: str, system: str | None, user: str) -> str:
             ClaudeAgentOptions,
             ResultMessage,
             StreamEvent,
+            TaskNotificationMessage,
             TaskProgressMessage,
+            TaskStartedMessage,
+            TaskUpdatedMessage,
             TextBlock,
             ThinkingBlock,
             UserMessage,
@@ -121,10 +124,18 @@ def _complete_claude_code(*, model: str, system: str | None, user: str) -> str:
                 raise ModelCallError("Claude Code returned an unexpected user message.")
             elif isinstance(message, StreamEvent):
                 raise ModelCallError("Claude Code returned an unexpected partial stream event.")
-            elif isinstance(message, TaskProgressMessage) and (
-                message.tool_use_id or message.last_tool_name or message.usage.get("tool_uses", 0) > 0
-            ):
-                raise ModelCallError("Claude Code reported tool activity in task progress.")
+            elif isinstance(message, (TaskStartedMessage, TaskProgressMessage, TaskNotificationMessage)):
+                usage = None if isinstance(message, TaskStartedMessage) else message.usage
+                if (message.tool_use_id
+                        or (isinstance(message, TaskProgressMessage) and message.last_tool_name)
+                        or (usage is not None and usage.get("tool_uses", 0) > 0)):
+                    raise ModelCallError("Claude Code reported tool activity in a task lifecycle event.")
+                if isinstance(message, TaskStartedMessage) and message.task_type in ("local_agent", "local_workflow"):
+                    raise ModelCallError("Claude Code reported delegated task activity.")
+            elif isinstance(message, TaskUpdatedMessage) and (message.task_id or message.patch):
+                # The SDK uses this event for background task state changes,
+                # including terminal updates with no task notification.
+                raise ModelCallError("Claude Code reported a background task update.")
             elif isinstance(message, AssistantMessage):
                 if result is not None:
                     raise ModelCallError("Claude Code returned content after its result.")

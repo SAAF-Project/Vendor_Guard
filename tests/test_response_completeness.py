@@ -14,7 +14,10 @@ from tests.conftest import (
     FakeResultMessage,
     FakeStreamEvent,
     FakeSystemMessage,
+    FakeTaskNotificationMessage,
     FakeTaskProgressMessage,
+    FakeTaskStartedMessage,
+    FakeTaskUpdatedMessage,
     FakeTextBlock,
     FakeThinkingBlock,
     FakeUserMessage,
@@ -225,11 +228,11 @@ def test_api_completed_typed_message_still_reaches_scorecard(mocker):
     pytest.param([FakeAssistantMessage([FakeTextBlock("")], parent_tool_use_id="tool-1")],
                  {}, "tool", id="tool-associated-assistant-message"),
     pytest.param([FakeTaskProgressMessage("task_progress", {}, {"tool_uses": 1})],
-                 {}, "task progress", id="task-progress-tool-count"),
+                 {}, "tool activity", id="task-progress-tool-count"),
     pytest.param([FakeTaskProgressMessage("task_progress", {}, {"tool_uses": 0}, tool_use_id="tool-1")],
-                 {}, "task progress", id="task-progress-tool-id"),
+                 {}, "tool activity", id="task-progress-tool-id"),
     pytest.param([FakeTaskProgressMessage("task_progress", {}, {"tool_uses": 0}, last_tool_name="Read")],
-                 {}, "task progress", id="task-progress-tool-name"),
+                 {}, "tool activity", id="task-progress-tool-name"),
 ])
 def test_sdk_tool_affected_or_partial_responses_preserve_prior_reports(
     monkeypatch, assert_rejected_pipeline, messages, terminal, reason,
@@ -257,14 +260,51 @@ def test_sdk_injected_result_preserves_prior_reports(monkeypatch, assert_rejecte
     assert len(calls) == 1
 
 
+@pytest.mark.parametrize("event,reason", [
+    pytest.param(FakeTaskStartedMessage("task_started", {}, tool_use_id="tool-start"),
+                 "tool activity", id="start-tool-id"),
+    pytest.param(FakeTaskStartedMessage("task_started", {}, task_type="local_agent"),
+                 "delegated task", id="delegated-agent-start-without-tool-id"),
+    pytest.param(FakeTaskStartedMessage("task_started", {}, task_type="local_workflow"),
+                 "delegated task", id="delegated-workflow-start-without-tool-id"),
+    pytest.param(FakeTaskNotificationMessage("task_notification", {}, tool_use_id="tool-end"),
+                 "tool activity", id="completion-tool-id-without-usage"),
+    pytest.param(FakeTaskNotificationMessage("task_notification", {}, usage={"tool_uses": 1}),
+                 "tool activity", id="completion-tool-count-without-id"),
+    pytest.param(FakeTaskUpdatedMessage("task_updated", {}, "task-1", {"status": "killed"}),
+                 "background task", id="terminal-background-update"),
+    pytest.param(FakeTaskUpdatedMessage("task_updated", {}, "task-1", {"end_time": 5}),
+                 "background task", id="background-update-without-status"),
+    pytest.param(FakeTaskUpdatedMessage("task_updated", {}, "", {"status": "running"}),
+                 "background task", id="background-patch-without-task-id"),
+])
+def test_sdk_task_events_even_after_result_preserve_prior_reports(
+    monkeypatch, assert_rejected_pipeline, event, reason,
+):
+    monkeypatch.setenv("VENDORGUARD_BACKEND", "claude-code")
+    calls = install_fake_query(monkeypatch, [
+        FakeAssistantMessage([FakeTextBlock(PASSING_FINDING)]),
+        FakeResultMessage(result=PASSING_FINDING),
+        event,
+    ])
+    assert_rejected_pipeline(ModelCallError, match=reason)
+    assert len(calls) == 1
+
+
 @pytest.mark.parametrize("origin", [None, {"kind": "human"}])
 def test_sdk_status_metadata_and_empty_permission_denials_still_pass(monkeypatch, origin):
     monkeypatch.setenv("VENDORGUARD_BACKEND", "claude-code")
     install_fake_query(monkeypatch, [
         FakeSystemMessage("init", {"tools": []}),
+        FakeTaskStartedMessage("task_started", {}),
+        FakeTaskStartedMessage("task_started", {}, task_type="diagnostic"),
         FakeTaskProgressMessage("task_progress", {}, {"tool_uses": 0}),
+        FakeTaskNotificationMessage("task_notification", {}),
+        FakeTaskNotificationMessage("task_notification", {}, usage={"tool_uses": 0}),
         FakeAssistantMessage([FakeTextBlock(PASSING_FINDING)]),
         FakeResultMessage(result=None, permission_denials=[], origin=origin),
+        FakeTaskUpdatedMessage("task_updated", {}, "", {}),
+        FakeSystemMessage("diagnostic_metrics", {"usage": {"tool_uses": 4}}),
         FakeSystemMessage("status", {"status": None}),
     ])
     findings = run_security_agent("synthetic vendor")

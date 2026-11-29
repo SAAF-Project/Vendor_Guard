@@ -73,10 +73,28 @@ class FakeSystemMessage:
 
 
 @dataclass
+class FakeTaskStartedMessage(FakeSystemMessage):
+    tool_use_id: str | None = None
+    task_type: str | None = None
+
+
+@dataclass
 class FakeTaskProgressMessage(FakeSystemMessage):
     usage: dict[str, int]
     tool_use_id: str | None = None
     last_tool_name: str | None = None
+
+
+@dataclass
+class FakeTaskNotificationMessage(FakeSystemMessage):
+    tool_use_id: str | None = None
+    usage: dict[str, int] | None = None
+
+
+@dataclass
+class FakeTaskUpdatedMessage(FakeSystemMessage):
+    task_id: str
+    patch: dict[str, Any]
 
 
 @dataclass
@@ -100,7 +118,10 @@ def make_fake_sdk(query):
     module.UserMessage = FakeUserMessage
     module.StreamEvent = FakeStreamEvent
     module.SystemMessage = FakeSystemMessage
+    module.TaskStartedMessage = FakeTaskStartedMessage
     module.TaskProgressMessage = FakeTaskProgressMessage
+    module.TaskNotificationMessage = FakeTaskNotificationMessage
+    module.TaskUpdatedMessage = FakeTaskUpdatedMessage
     module.ClaudeAgentOptions = FakeClaudeAgentOptions
     module.query = query
     return module
