@@ -39,6 +39,7 @@ class FakeAssistantMessage:
     model: str = "fake"
     error: str | None = None
     stop_reason: str | None = None
+    parent_tool_use_id: str | None = None
 
 
 @dataclass
@@ -50,6 +51,24 @@ class FakeResultMessage:
     api_error_status: int | None = None
     stop_reason: str | None = "end_turn"
     terminal_reason: str | None = "completed"
+    permission_denials: list | None = None
+    deferred_tool_use: Any = None
+
+
+@dataclass
+class FakeUserMessage:
+    content: str | list
+
+
+@dataclass
+class FakeStreamEvent:
+    event: dict
+
+
+@dataclass
+class FakeSystemMessage:
+    subtype: str
+    data: dict
 
 
 @dataclass
@@ -60,6 +79,7 @@ class FakeClaudeAgentOptions:
     setting_sources: Any = None
     strict_mcp_config: bool = False
     max_turns: int | None = None
+    include_partial_messages: bool = False
     extra: dict = field(default_factory=dict)
 
 
@@ -69,6 +89,9 @@ def make_fake_sdk(query):
     module.ResultMessage = FakeResultMessage
     module.TextBlock = FakeTextBlock
     module.ThinkingBlock = FakeThinkingBlock
+    module.UserMessage = FakeUserMessage
+    module.StreamEvent = FakeStreamEvent
+    module.SystemMessage = FakeSystemMessage
     module.ClaudeAgentOptions = FakeClaudeAgentOptions
     module.query = query
     return module

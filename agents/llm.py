@@ -59,6 +59,9 @@ def _complete_api(*, model: str, system: str | None, user: str, max_tokens: int)
     message = client.messages.create(**kwargs)
     if message.stop_reason != "end_turn":
         raise ModelCallError("Anthropic returned an incomplete response.")
+    stop_details = getattr(message, "stop_details", None)
+    if getattr(stop_details, "type", None) == "refusal":
+        raise ModelCallError("Anthropic returned refusal metadata.")
     if not isinstance(message.content, list) or not message.content:
         raise ModelCallError("Anthropic returned an empty response.")
     texts = []
@@ -86,8 +89,10 @@ def _complete_claude_code(*, model: str, system: str | None, user: str) -> str:
             AssistantMessage,
             ClaudeAgentOptions,
             ResultMessage,
+            StreamEvent,
             TextBlock,
             ThinkingBlock,
+            UserMessage,
             query,
         )
     except ImportError as exc:
@@ -103,17 +108,25 @@ def _complete_claude_code(*, model: str, system: str | None, user: str) -> str:
         setting_sources=[],       # ignore the user's settings, hooks and CLAUDE.md
         strict_mcp_config=True,   # no MCP servers beyond the (empty) set passed here
         max_turns=1,
+        include_partial_messages=False,
     )
 
     async def run() -> str:
         texts: list[str] = []
         result = None
         async for message in query(prompt=user, options=options):
-            if isinstance(message, AssistantMessage):
+            if isinstance(message, UserMessage):
+                # This single-prompt query requests no replay or tool results.
+                raise ModelCallError("Claude Code returned an unexpected user message.")
+            elif isinstance(message, StreamEvent):
+                raise ModelCallError("Claude Code returned an unexpected partial stream event.")
+            elif isinstance(message, AssistantMessage):
                 if result is not None:
                     raise ModelCallError("Claude Code returned content after its result.")
                 if message.error:
                     raise ModelCallError(_explain_error(message.error))
+                if message.parent_tool_use_id is not None:
+                    raise ModelCallError("Claude Code returned tool-associated content.")
                 # These metadata fields are optional in the locked Agent SDK.
                 # An explicit incomplete stop must never be hidden by a success result.
                 if message.stop_reason not in (None, "end_turn"):
@@ -140,6 +153,8 @@ def _complete_claude_code(*, model: str, system: str | None, user: str) -> str:
             detail = "; ".join(result.errors or []) or result.subtype
             status = f" (HTTP {result.api_error_status})" if result.api_error_status else ""
             raise ModelCallError(f"Claude Code reported an error{status}: {detail}")
+        if result.deferred_tool_use is not None or result.permission_denials:
+            raise ModelCallError("Claude Code reported a deferred or denied tool call.")
         if (result.is_error is not False or result.subtype != "success"
                 or result.stop_reason not in (None, "end_turn")
                 or result.terminal_reason not in (None, "completed")

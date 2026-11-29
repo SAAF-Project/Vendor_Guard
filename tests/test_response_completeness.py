@@ -7,14 +7,47 @@ from anthropic.types import Message, TextBlock, ThinkingBlock
 
 from agents.base import extract_json, extract_json_list
 from agents.llm import ModelCallError, complete
-from tests.conftest import FakeAssistantMessage, FakeResultMessage, FakeTextBlock, FakeThinkingBlock
+from agents.security_agent import run_security_agent
+from synthesizer.synthesizer import compute_rag_scorecard
+from tests.conftest import (
+    FakeAssistantMessage,
+    FakeResultMessage,
+    FakeStreamEvent,
+    FakeSystemMessage,
+    FakeTextBlock,
+    FakeThinkingBlock,
+    FakeUserMessage,
+)
 from tests.test_backends import install_fake_query
+
+
+PASSING_FINDING = json.dumps([{
+    "framework": "ISO 27001",
+    "control_id": "A.1",
+    "control_name": "Example",
+    "status": "Compliant",
+    "severity": "Info",
+    "evidence": "synthetic",
+    "recommendation": "Review",
+}])
 
 
 def api_response(mocker, blocks, stop="end_turn"):
     client = mocker.MagicMock()
     client.messages.create.return_value = SimpleNamespace(content=blocks, stop_reason=stop)
     mocker.patch("anthropic.Anthropic", return_value=client)
+    return client
+
+
+def typed_api_response(mocker, **metadata):
+    message = Message(
+        id="synthetic", model="same-model", role="assistant", type="message",
+        stop_reason="end_turn", content=[TextBlock(type="text", text=PASSING_FINDING)],
+        usage={"input_tokens": 1, "output_tokens": 1},
+        **metadata,
+    )
+    client = api_response(mocker, message.content)
+    client.messages.create.return_value = message
     return client
 
 
@@ -125,15 +158,11 @@ def test_sdk_supported_thinking_and_optional_native_metadata(monkeypatch):
     assert complete(model="m", system="s", user="u", max_tokens=10) == "[]"
 
 
-@pytest.mark.parametrize("stop,raw", [
-    ("max_tokens", '[{"framework":"ISO 27001","control_id":"A.1","control_name":"Example",'
-        '"status":"Compliant","severity":"Info","evidence":"synthetic","recommendation":"Review"},{'),
-    ("end_turn", '[{"framework":"ISO 27001"},'),
-])
-def test_failed_response_preserves_prior_reports_and_never_publishes_green(tmp_path, mocker, stop, raw):
+@pytest.fixture
+def assert_rejected_pipeline(tmp_path, mocker):
     import main
     from models.finding import VendorProfile
-    from agents.security_agent import run_security_agent
+
     questionnaire = tmp_path / "questionnaire.txt"
     questionnaire.write_text("synthetic vendor")
     output = tmp_path / "reports"
@@ -147,14 +176,78 @@ def test_failed_response_preserves_prior_reports_and_never_publishes_green(tmp_p
     mocker.patch("main.determine_frameworks", return_value=["security"])
     mocker.patch.dict(main.AGENT_MAP, {"security": run_security_agent})
     mocker.patch("main.run_document_validity_agent", return_value=[])
+
+    def check(error, match=None):
+        events = []
+        with pytest.raises(error, match=match):
+            main.run_pipeline(questionnaire, [], output, lambda *args, **kwargs: events.append(args))
+        assert {path.name: path.read_bytes() for path in output.iterdir()} == prior
+        assert ("security", "error") in events
+        assert not any(stage in ("scorecard", "memo", "outputs") for stage, _ in events)
+
+    return check
+
+
+@pytest.mark.parametrize("stop,raw,error", [
+    ("max_tokens", PASSING_FINDING[:-1] + ",{", ModelCallError),
+    ("end_turn", '[{"framework":"ISO 27001"},', ValueError),
+])
+def test_failed_response_preserves_prior_reports_and_never_publishes_green(
+    mocker, assert_rejected_pipeline, stop, raw, error,
+):
     client = api_response(mocker, [text(raw)], stop)
-    events = []
-    with pytest.raises((ModelCallError, ValueError)):
-        main.run_pipeline(questionnaire, [], output, lambda *args, **kwargs: events.append(args))
-    assert {name: (output / name).read_bytes() for name in prior} == prior
-    assert ("security", "error") in events
-    assert not any(stage in ("scorecard", "memo", "outputs") for stage, _ in events)
+    assert_rejected_pipeline(error)
     assert client.messages.create.call_count == 1
+
+
+def test_api_refusal_metadata_blocks_green_at_the_pipeline(mocker, assert_rejected_pipeline):
+    client = typed_api_response(mocker, stop_details={"type": "refusal"})
+    assert_rejected_pipeline(ModelCallError, match="refusal")
+    assert client.messages.create.call_count == 1
+
+
+def test_api_completed_typed_message_still_reaches_scorecard(mocker):
+    typed_api_response(mocker)
+    findings = run_security_agent("synthetic vendor")
+    assert compute_rag_scorecard(findings)["ISO 27001"]["rag"] == "Green"
+
+
+@pytest.mark.parametrize("messages,terminal,reason", [
+    pytest.param([], {"deferred_tool_use": SimpleNamespace(id="tool-1", name="Read", input={})},
+                 "tool", id="deferred-tool"),
+    pytest.param([], {"permission_denials": [{"tool_name": "Read", "tool_use_id": "tool-1"}]},
+                 "tool", id="permission-denial"),
+    pytest.param([FakeUserMessage([SimpleNamespace(tool_use_id="tool-1", content="synthetic result")])],
+                 {}, "user", id="tool-result-user-message"),
+    pytest.param([FakeStreamEvent({"type": "content_block_delta"})],
+                 {}, "partial", id="partial-stream"),
+    pytest.param([FakeAssistantMessage([FakeTextBlock("")], parent_tool_use_id="tool-1")],
+                 {}, "tool", id="tool-associated-assistant-message"),
+])
+def test_sdk_tool_affected_or_partial_responses_preserve_prior_reports(
+    monkeypatch, assert_rejected_pipeline, messages, terminal, reason,
+):
+    monkeypatch.setenv("VENDORGUARD_BACKEND", "claude-code")
+    calls = install_fake_query(monkeypatch, [
+        FakeSystemMessage("init", {}),
+        *messages,
+        FakeAssistantMessage([FakeTextBlock(PASSING_FINDING)]),
+        FakeResultMessage(result=PASSING_FINDING, **terminal),
+    ])
+    assert_rejected_pipeline(ModelCallError, match=reason)
+    assert len(calls) == 1
+
+
+def test_sdk_status_metadata_and_empty_permission_denials_still_pass(monkeypatch):
+    monkeypatch.setenv("VENDORGUARD_BACKEND", "claude-code")
+    install_fake_query(monkeypatch, [
+        FakeSystemMessage("init", {"tools": []}),
+        FakeAssistantMessage([FakeTextBlock(PASSING_FINDING)]),
+        FakeResultMessage(result=None, permission_denials=[]),
+        FakeSystemMessage("status", {"status": None}),
+    ])
+    findings = run_security_agent("synthetic vendor")
+    assert compute_rag_scorecard(findings)["ISO 27001"]["rag"] == "Green"
 
 
 def test_real_pdf_parser_with_updated_dependency(tmp_path):
