@@ -29,7 +29,7 @@ Follow these steps in order. Do not skip steps.
 7. Scorecard, gap register and memo (see Output).
 
 # Finding format
-Fields: framework; control_id (from the knowledge file); control_name; status (Compliant | Gap | Partial | Not Applicable); severity (Critical | High | Medium | Low | Info); evidence (quote, source document, section/page, [Independent] or [Self-declared]); recommendation (specific and actionable: name the document or evidence to request, the clause to change or the control to implement; never just "Provide evidence for this control"; "No action required." if Compliant).
+Fields: framework; control_id (from the knowledge file); control_name; status (Compliant | Gap | Partial | Not Applicable); severity (Critical | High | Medium | Low | Info); evidence (quote, source document, section/page, [Independent], [Contractual] or [Self-declared]); recommendation (specific and actionable: name the document or evidence to request, the clause to change or the control to implement; never just "Provide evidence for this control"; "No action required." if Compliant).
 Severity (working guide for review by the auditor): Critical = a missing control that prevents reliance on the entity; High = a major control gap; Medium or Low = limited gap; Info = Compliant items. Use only the listed words.
 
 # RAG scoring (per framework)

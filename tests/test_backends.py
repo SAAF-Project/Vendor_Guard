@@ -124,7 +124,8 @@ def test_ac11_missing_sdk_gives_install_hint(monkeypatch, claude_code):
 def test_ac11_api_backend_ignores_claude_code(monkeypatch, mocker):
     """With the default backend, the Agent SDK is never touched (the conftest fake would raise)."""
     client = mocker.MagicMock()
-    client.messages.create.return_value.content = [mocker.MagicMock(text="ok")]
+    client.messages.create.return_value.stop_reason = "end_turn"
+    client.messages.create.return_value.content = [mocker.MagicMock(type="text", text="ok")]
     mocker.patch("anthropic.Anthropic", return_value=client)
     assert complete(model="m", system="s", user="u", max_tokens=10) == "ok"
 

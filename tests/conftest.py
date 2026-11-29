@@ -28,10 +28,17 @@ class FakeTextBlock:
 
 
 @dataclass
+class FakeThinkingBlock:
+    thinking: str
+    signature: str
+
+
+@dataclass
 class FakeAssistantMessage:
     content: list
     model: str = "fake"
     error: str | None = None
+    stop_reason: str | None = None
 
 
 @dataclass
@@ -41,6 +48,8 @@ class FakeResultMessage:
     result: str | None = None
     errors: list | None = None
     api_error_status: int | None = None
+    stop_reason: str | None = "end_turn"
+    terminal_reason: str | None = "completed"
 
 
 @dataclass
@@ -59,6 +68,7 @@ def make_fake_sdk(query):
     module.AssistantMessage = FakeAssistantMessage
     module.ResultMessage = FakeResultMessage
     module.TextBlock = FakeTextBlock
+    module.ThinkingBlock = FakeThinkingBlock
     module.ClaudeAgentOptions = FakeClaudeAgentOptions
     module.query = query
     return module

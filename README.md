@@ -92,7 +92,7 @@ CBW and BIO2 are framework labels used by the repository. Applicability and clau
 
 4. **Findings normalization** - every agent returns structured findings with framework, control ID, status (Compliant/Gap/Partial/Not Applicable), severity (Critical/High/Medium/Low/Info), evidence quote, and recommendation. Known variations in Claude's output are mapped (e.g. "Informational" maps to "Info", "Non-Compliant" maps to "Gap"). Unrecognised values fail safe: status becomes Gap, severity becomes High, and the finding is marked `[HUMAN REVIEW REQUIRED]`, so unexpected wording can never lower the reported risk.
 
-5. **Synthesis** - all findings are aggregated into a RAG scorecard. Red means any Critical Gap or Partial, or any High Gap. Amber means any other Gap or Partial. Green means everything is Compliant or Not Applicable.
+5. **Synthesis** - all findings are aggregated into a RAG scorecard. Red means any Critical Gap or Partial, or any High Gap. Amber means any other Gap or Partial. Green means all returned findings are Compliant or Not Applicable. This does not prove every required control was returned; coverage validation remains open (G-4).
 
 6. **Report generation** - Claude Opus drafts a formal audit memo with executive summary, scope, key findings, recommendations, and conclusion, headed by an AI-assisted-draft notice. The scorecard, gap register, and memo are written to both Excel/Word and CSV/HTML formats. If any agent fails, the run stops and no partial report is written.
 
@@ -232,13 +232,13 @@ saaf-vendor-risk-agent/
 │   ├── altai_requirements.md
 │   ├── ec_ethics_guidelines.md
 │   └── document_validity.md
-├── tests/                          # 231 offline tests; test_regression.py, test_backends.py, test_webui.py map to AUDIT-CRITERIA.md
+├── tests/                          # 291 offline tests; test_regression.py, test_backends.py, test_webui.py map to AUDIT-CRITERIA.md
 └── sample_*.txt                    # Sample vendor documents for testing
 ```
 
 ## Copilot Studio edition
 
-Companies that work in Microsoft Copilot Studio can run Vendor Guard as a Copilot Studio agent instead of the Python CLI. `copilot_studio/` builds the agent instructions and knowledge files from the same `prompts/` used by the Python agents:
+The separate Copilot Studio draft can be imported and evaluated in a tenant. `copilot_studio/` builds instructions and knowledge using the original `prompts/` plus explicit, separately authored overrides in `copilot_studio/knowledge/`. Those expanded draft interpretations do not change the Python prompts or establish live Copilot acceptance:
 
 ```bash
 python copilot_studio/build.py
@@ -273,9 +273,9 @@ for f in findings:
 python -m pytest tests/ -v
 ```
 
-231 tests covering models, document parser, all agents, both backends, the web UI, the Copilot Studio export, synthesizer, outputs, and full pipeline integration. `tests/test_regression.py`, `tests/test_backends.py` and `tests/test_webui.py` hold one group of tests per acceptance criterion in [AUDIT-CRITERIA.md](AUDIT-CRITERIA.md) (`test_ac01_*` … `test_ac12_*`).
+291 tests covering models, document parser, all agents, both backends, the web UI, the Copilot Studio export, synthesizer, outputs, and full pipeline integration. `tests/test_regression.py`, `tests/test_backends.py` and `tests/test_webui.py` hold one group of tests per acceptance criterion in [AUDIT-CRITERIA.md](AUDIT-CRITERIA.md) (`test_ac01_*` … `test_ac12_*`).
 
-Tests never touch the network: `tests/conftest.py` removes `ANTHROPIC_API_KEY`, makes any unmocked `anthropic.Anthropic()` call fail, replaces the Claude Agent SDK with a fake that refuses to start Claude Code, and blocks outbound sockets. No API key, Claude login or Agent SDK install is needed, and a missing mock can never spend usage or send data anywhere.
+Tests block outbound network access and use real loopback connections for the local UI: `tests/conftest.py` removes `ANTHROPIC_API_KEY`, makes any unmocked `anthropic.Anthropic()` call fail, replaces the Claude Agent SDK with a fake that refuses to start Claude Code, and blocks outbound sockets. No API key, Claude login or Agent SDK install is needed, and a missing mock can never spend usage or send data anywhere.
 
 ## Security
 
@@ -289,7 +289,7 @@ Tests never touch the network: `tests/conftest.py` removes `ANTHROPIC_API_KEY`, 
 ## Observability
 
 - **Console progress:** each run prints the backend in use, the extracted vendor profile, the agents selected, the number of findings per agent, and the RAG rating per framework.
-- **Warnings** are emitted through Python `logging` (logger `agents.base`). Most importantly, when a model response was truncated and only part of the findings could be recovered, a warning states how many were salvaged. Treat such a run as incomplete.
+- **Incomplete answers stop the run.** Both backends validate completion and all supported content blocks. A truncated answer, unsupported tool content, contradictory Agent SDK result, or invalid complete JSON cannot be salvaged into an ordinary scorecard. Full JSON fences and existing object/list/wrapper shapes remain supported.
 - **Review flags in the outputs:** findings whose model output had to be coerced carry `[HUMAN REVIEW REQUIRED]` in the evidence column; filter the gap register on that text before relying on the results.
 - **Failures are loud:** an API error, a Claude Code error (not signed in, rate limit, billing), an unparseable model response or an unsupported input file stops the run with an explanatory error; no partial report is written.
 - **Not yet logged:** raw prompts, model responses and model IDs per run are not stored, so a run cannot be replayed (AUDIT-CRITERIA.md, G-6).
@@ -333,7 +333,25 @@ The offline workflow runs the existing synthetic/mock suite, loopback web-UI tes
 create an approval or spending engine. No provider secret is passed to CI, and no
 Copilot tenant is contacted. Missing live evaluation remains **not assessed**.
 
-The separate open [Copilot contribution #10](https://github.com/SAAF-Project/Vendor_Guard/pull/10)
-contains a harder synthetic case and expanded draft knowledge. Its author history
-is preserved and it is not included or silently approved by this standards PR.
-Technical test results do not approve those norm interpretations for client work.
+The original [Copilot contribution #10](https://github.com/SAAF-Project/Vendor_Guard/pull/10)
+is preserved with Tijnhelsloot's commits in the follow-up [standards integration #11](https://github.com/SAAF-Project/Vendor_Guard/pull/11),
+in preparation for the SAAF symposium on 8 December 2026. It supplies an eight-document
+synthetic case and expanded **draft** knowledge. The Python prompts are unchanged.
+Technical tests do not approve those norm interpretations for client work; the author's
+source, applicability and specialist-review conditions remain open. No prior developer
+alignment on this completeness repair is claimed.
+
+The November response repair deliberately stops the historical AC-04 prefix-salvage
+behaviour: a warning had allowed incomplete findings to produce a normal Green result.
+See the preserved criterion and explicit implementation exception in [AUDIT-CRITERIA.md](AUDIT-CRITERIA.md).
+`tests/test_response_completeness.py` uses fake providers, an actual installed Anthropic
+SDK message type, and generated PDF data. Both backends keep the same models/options.
+Supported thinking blocks are opaque metadata, never evidence. For the locked optional
+Agent SDK, successful terminal results may omit its optional stop/terminal metadata;
+explicit incomplete stops, error results and contradictory final text are rejected.
+The optional SDK process and real account/provider behaviour remain untested.
+
+Before this batch, complete Git objects and a bundle were restored and verified in the
+private execution dossier. Original contributor commits remain ancestors. To roll back
+an eventual integration, use a normal revert of the merge commit after review; no history
+rewrite or branch removal is required.

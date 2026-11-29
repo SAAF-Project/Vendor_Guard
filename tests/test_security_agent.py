@@ -19,7 +19,8 @@ Sub-processors: AWS (data processing agreement in place)
 
 def make_mock_response(findings: list[dict]):
     mock_msg = MagicMock()
-    mock_msg.content = [MagicMock()]
+    mock_msg.stop_reason = "end_turn"
+    mock_msg.content = [MagicMock(type="text")]
     mock_msg.content[0].text = json.dumps(findings)
     return mock_msg
 

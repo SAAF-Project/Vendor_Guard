@@ -57,7 +57,27 @@ def _complete_api(*, model: str, system: str | None, user: str, max_tokens: int)
     if system:
         kwargs["system"] = system
     message = client.messages.create(**kwargs)
-    return message.content[0].text
+    if message.stop_reason != "end_turn":
+        raise ModelCallError("Anthropic returned an incomplete response.")
+    if not isinstance(message.content, list) or not message.content:
+        raise ModelCallError("Anthropic returned an empty response.")
+    texts = []
+    for block in message.content:
+        kind = getattr(block, "type", None)
+        if kind == "text" and isinstance(getattr(block, "text", None), str):
+            texts.append(block.text)
+        elif kind == "thinking" and all(
+            isinstance(getattr(block, field, None), str) for field in ("thinking", "signature")
+        ):
+            pass  # Opaque provider metadata, never evidence or instructions.
+        elif kind == "redacted_thinking" and isinstance(getattr(block, "data", None), str):
+            pass
+        else:
+            raise ModelCallError("Anthropic returned unsupported or malformed content.")
+    text = "".join(texts)
+    if not text.strip():
+        raise ModelCallError("Anthropic returned an empty response.")
+    return text
 
 
 def _complete_claude_code(*, model: str, system: str | None, user: str) -> str:
@@ -67,6 +87,7 @@ def _complete_claude_code(*, model: str, system: str | None, user: str) -> str:
             ClaudeAgentOptions,
             ResultMessage,
             TextBlock,
+            ThinkingBlock,
             query,
         )
     except ImportError as exc:
@@ -89,10 +110,29 @@ def _complete_claude_code(*, model: str, system: str | None, user: str) -> str:
         result = None
         async for message in query(prompt=user, options=options):
             if isinstance(message, AssistantMessage):
+                if result is not None:
+                    raise ModelCallError("Claude Code returned content after its result.")
                 if message.error:
                     raise ModelCallError(_explain_error(message.error))
-                texts.extend(block.text for block in message.content if isinstance(block, TextBlock))
+                # These metadata fields are optional in the locked Agent SDK.
+                # An explicit incomplete stop must never be hidden by a success result.
+                if message.stop_reason not in (None, "end_turn"):
+                    raise ModelCallError("Claude Code returned an incomplete response.")
+                if not isinstance(message.content, list):
+                    raise ModelCallError("Claude Code returned malformed content.")
+                for block in message.content:
+                    if isinstance(block, TextBlock) and isinstance(block.text, str):
+                        texts.append(block.text)
+                    elif isinstance(block, ThinkingBlock) and all(
+                        isinstance(getattr(block, field, None), str)
+                        for field in ("thinking", "signature")
+                    ):
+                        pass  # Opaque metadata, not assessment text.
+                    else:
+                        raise ModelCallError("Claude Code returned unsupported or malformed content.")
             elif isinstance(message, ResultMessage):
+                if result is not None:
+                    raise ModelCallError("Claude Code returned multiple results.")
                 result = message
         if result is None:
             raise ModelCallError("Claude Code ended without a result.")
@@ -100,7 +140,17 @@ def _complete_claude_code(*, model: str, system: str | None, user: str) -> str:
             detail = "; ".join(result.errors or []) or result.subtype
             status = f" (HTTP {result.api_error_status})" if result.api_error_status else ""
             raise ModelCallError(f"Claude Code reported an error{status}: {detail}")
-        text = result.result if result.result is not None else "".join(texts)
+        if (result.is_error is not False or result.subtype != "success"
+                or result.stop_reason not in (None, "end_turn")
+                or result.terminal_reason not in (None, "completed")
+                or result.errors or result.api_error_status is not None):
+            raise ModelCallError("Claude Code did not report successful completion.")
+        joined = "".join(texts)
+        text = result.result if result.result is not None else joined
+        if not isinstance(text, str):
+            raise ModelCallError("Claude Code returned malformed result text.")
+        if texts and result.result is not None and joined != result.result:
+            raise ModelCallError("Claude Code returned contradictory response text.")
         if not text.strip():
             raise ModelCallError("Claude Code returned an empty response.")
         return text

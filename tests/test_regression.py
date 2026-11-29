@@ -36,7 +36,8 @@ def finding(**overrides) -> Finding:
 
 def mock_client_returning(text: str) -> MagicMock:
     client = MagicMock()
-    client.messages.create.return_value.content = [MagicMock(text=text)]
+    client.messages.create.return_value.stop_reason = "end_turn"
+    client.messages.create.return_value.content = [MagicMock(type="text", text=text)]
     return client
 
 
@@ -222,9 +223,10 @@ def test_ac03_validity_agent_accepts_single_object_response(mocker):
 
 def test_ac04_truncated_array_salvages_and_warns(caplog):
     raw = '[{"a": 1}, {"b": 2}, {"c": '
-    with caplog.at_level(logging.WARNING, logger="agents.base"):
-        assert extract_json(raw) == [{"a": 1}, {"b": 2}]
-    assert "truncated" in caplog.text
+    # Historical name retained: the unsafe salvage contract is now refused.
+    # A warning did not prevent an ordinary Green result from partial findings.
+    with pytest.raises(json.JSONDecodeError):
+        extract_json(raw)
 
 
 def test_ac04_complete_response_does_not_warn(caplog):
@@ -239,7 +241,12 @@ def test_ac04_complete_response_does_not_warn(caplog):
     '```\n[{"a": 1}]\n```',
 ])
 def test_ac04_fences_and_preamble_are_stripped(raw):
-    assert extract_json(raw) == [{"a": 1}]
+    # Full fences remain compatible; surrounding model prose is not discarded.
+    if raw.startswith("Here are"):
+        with pytest.raises(json.JSONDecodeError):
+            extract_json(raw)
+    else:
+        assert extract_json(raw) == [{"a": 1}]
 
 
 @pytest.mark.parametrize("raw,expected", [

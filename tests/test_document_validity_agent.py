@@ -11,7 +11,8 @@ TODAY = date(2026, 4, 21)
 
 def _make_mock_response(records: list) -> MagicMock:
     mock_message = MagicMock()
-    mock_message.content = [MagicMock(text=json.dumps(records))]
+    mock_message.stop_reason = "end_turn"
+    mock_message.content = [MagicMock(type="text", text=json.dumps(records))]
     return mock_message
 
 

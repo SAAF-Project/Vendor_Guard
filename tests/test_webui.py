@@ -288,7 +288,8 @@ def test_ac12_run_pipeline_reports_every_stage(tmp_path, mocker):
     mocker.patch.dict(main.AGENT_MAP, {"security": lambda d: [f], "resilience": lambda d: []})
     mocker.patch("main.run_document_validity_agent", return_value=[])
     client = mocker.MagicMock()
-    client.messages.create.return_value.content = [mocker.MagicMock(text="memo")]
+    client.messages.create.return_value.stop_reason = "end_turn"
+    client.messages.create.return_value.content = [mocker.MagicMock(type="text", text="memo")]
     mocker.patch("anthropic.Anthropic", return_value=client)
 
     events = []

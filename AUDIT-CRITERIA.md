@@ -41,7 +41,8 @@ The deterministic `[code]` acceptance criteria are automated in [`tests/test_reg
 - AC-01 · Given an unrecognised severity (e.g. "Extreme"), the agent records **High** and flags it the same way.
 - AC-01 · Given a known synonym ("Non-Compliant", "Informational", "n/a"), the agent maps it to the canonical value **without** a review flag.
 - AC-01 · Given a finding with a missing field or a non-text status/severity, the agent rejects it (validation error) rather than inventing a value.
-- AC-04 · Given a model response cut off mid-array, the agent keeps the complete findings **and logs a warning** that later findings are missing.
+- AC-04 · **Historical criterion, retained for provenance:** Given a model response cut off mid-array, the agent keeps the complete findings **and logs a warning** that later findings are missing.
+  **2026-11-29 implementation exception / proposed replacement:** this salvage behaviour could produce an ordinary Green scorecard from incomplete findings. The implementation now rejects incomplete provider termination, malformed/mixed content, and truncated or ambiguous full JSON before reporting. One complete JSON fence and the existing list/object/findings-wrapper shapes remain supported. The old salvage requirement is no longer satisfied; this bounded defect repair is not silent adoption of a new organisation-wide norm. AC-04 keeps its ID for the next criteria review.
 - AC-04 · Given a response that is not JSON at all, the agent raises an error; it does not return an empty, "clean" result.
 - AC-04 · Given a single JSON object instead of an array, every agent still returns that finding.
 - AC-08 · Given a full run, every finding from every agent appears in both gap registers (CSV and XLSX row counts match), and all six output files are written.
@@ -75,7 +76,7 @@ The deterministic `[code]` acceptance criteria are automated in [`tests/test_reg
 - AC-05 · Given HTML or script in vendor name, services, findings or memo text, the HTML memo contains no executable markup.
 - AC-12 · Given the local web UI, it listens on 127.0.0.1 only; any API call without the per-session token, or with a non-local `Host` header, is refused (403), so another website cannot start a run or read results.
 - AC-12 · Given an upload, filenames are reduced to safe basenames inside the run directory; only one questionnaire, PDF/DOCX/XLSX/TXT, ≤ 50 MB and one run at a time are accepted.
-- AC-12 · Given a finished run, only the six whitelisted output files can be downloaded; given a failed run, the error is shown and **no** files are offered; warnings (e.g. truncation) reach the page.
+- AC-12 · Given a finished run, only the six whitelisted output files can be downloaded; given a failed run, the error is shown and **no** files are offered; warnings reach the page; incomplete responses now take the failure path described under AC-04.
 
 **CO-6 — Human oversight** (AC-01, AC-10)
 - AC-10 · Given any memo (DOCX or HTML), a notice that it is an AI-assisted draft requiring auditor review appears above the memo body.
@@ -125,7 +126,7 @@ Historical record from 2026-10-06: **231 tests passing**, 0 failing (Python 3.14
 | AC-01 fail-safe normalisation & review flag | ☑ | `test_ac01_*` (automated, mocked) |
 | AC-02 RAG rule | ☑ | `test_ac02_*` |
 | AC-03 document currency | ☑ | `test_ac03_*`, `tests/test_document_validity_agent.py` |
-| AC-04 robust parsing, no silent loss | ☑ | `test_ac04_*` |
+| AC-04 parsing / historical salvage | Changed contract | Original test names retained; salvage expectation replaced by failure. `test_ac04_*`, `tests/test_response_completeness.py`; explicit exception above, review pending |
 | AC-05 formula / script injection | ☑ | `test_ac05_*` |
 | AC-06 untrusted-input plumbing | ☑ | `test_ac06_*` |
 | AC-06 live prompt-injection resistance | ☐ | Open; needs A1 stress test (G-2) |
@@ -141,8 +142,10 @@ Historical record from 2026-10-06: **231 tests passing**, 0 failing (Python 3.14
 
 ## 7. Current evidence and assessment boundaries
 
-The 2026-11-23 technical recheck executes the complete existing suite: **231
-synthetic/mock/local-server tests pass on Python 3.12**. CI repeats the suite on
+The 2026-11-29 technical recheck preserves the original 241 test cases from the
+current default and contributor #10, with honest provider metadata and two deliberate
+AC-04 expectation changes. **291 synthetic/mock/local-server tests pass on Python 3.12**,
+including 50 new completeness/PDF cases. CI repeats the suite on
 Python 3.11 and 3.12 and retains JUnit evidence tied to the actual commit/run.
 A failed, missing or skipped job is not a passing assessment. There were no model
 requests, live Claude Code processes or Copilot tenant operations in this recheck.
@@ -163,3 +166,12 @@ The new manifest is validated by the existing Living Map rules with
 `confirmed: false`. This indicates proposed metadata, not an accepted owner or
 runtime-enforced mandate. Existing gaps G-1 through G-14 remain open. Licensing
 and a private security reporting contact still require an explicit decision.
+
+Response-completeness evidence is separate from semantic coverage: the regression
+that previously salvaged one Compliant finding now raises before the scorecard,
+leaves all six existing reports unchanged and performs no automatic application
+retry. An explicit empty array remains a valid structural response; G-4 control
+coverage is still open. Model accuracy, source citation verification, budgets,
+SDK-internal retries, report-write atomicity and live-provider effectiveness are
+not established by this repair. The optional Agent SDK type contract was inspected
+at its existing 0.2.153 tag; its native process was not installed or invoked.
