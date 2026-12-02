@@ -94,7 +94,7 @@ CBW and BIO2 are framework labels used by the repository. Applicability and clau
 
 5. **Synthesis** - all findings are aggregated into a RAG scorecard. Red means any Critical Gap or Partial, or any High Gap. Amber means any other Gap or Partial. Green means all returned findings are Compliant or Not Applicable. This does not prove every required control was returned; coverage validation remains open (G-4).
 
-6. **Report generation** - Claude Opus drafts a formal audit memo with executive summary, scope, key findings, recommendations, and conclusion, headed by an AI-assisted-draft notice. The scorecard, gap register, and memo are written to both Excel/Word and CSV/HTML formats. If any agent fails, the run stops and no partial report is written.
+6. **Report generation** - Claude Opus drafts a formal audit memo with executive summary, scope, key findings, recommendations, and conclusion, headed by an AI-assisted-draft notice. The scorecard, gap register, and memo are written to both Excel/Word and CSV/HTML formats. An agent failure stops the run before the output writers start.
 
 ## Requirements
 
@@ -232,7 +232,7 @@ saaf-vendor-risk-agent/
 │   ├── altai_requirements.md
 │   ├── ec_ethics_guidelines.md
 │   └── document_validity.md
-├── tests/                          # 291 offline tests; test_regression.py, test_backends.py, test_webui.py map to AUDIT-CRITERIA.md
+├── tests/                          # Offline tests; test_regression.py, test_backends.py, test_webui.py map to AUDIT-CRITERIA.md
 └── sample_*.txt                    # Sample vendor documents for testing
 ```
 
@@ -273,9 +273,22 @@ for f in findings:
 python -m pytest tests/ -v
 ```
 
-291 tests covering models, document parser, all agents, both backends, the web UI, the Copilot Studio export, synthesizer, outputs, and full pipeline integration. `tests/test_regression.py`, `tests/test_backends.py` and `tests/test_webui.py` hold one group of tests per acceptance criterion in [AUDIT-CRITERIA.md](AUDIT-CRITERIA.md) (`test_ac01_*` … `test_ac12_*`).
+The suite covers models, document parsing, agents, both backends, the web UI, the Copilot Studio export, synthesis, output writers and pipeline integration. `tests/test_regression.py`, `tests/test_backends.py` and `tests/test_webui.py` hold one group of tests per acceptance criterion in [AUDIT-CRITERIA.md](AUDIT-CRITERIA.md) (`test_ac01_*` … `test_ac12_*`).
 
 Tests block outbound network access and use real loopback connections for the local UI: `tests/conftest.py` removes `ANTHROPIC_API_KEY`, makes any unmocked `anthropic.Anthropic()` call fail, replaces the Claude Agent SDK with a fake that refuses to start Claude Code, and blocks outbound sockets. No API key, Claude login or Agent SDK install is needed, and a missing mock can never spend usage or send data anywhere.
+
+## Limitations
+
+- PDF intake uses available text. An image-only PDF can yield empty text.
+  The parser has no OCR or completeness check for that input.
+- The reviewer checks source citations, control coverage and consistency
+  between the memo and scorecard. Model-generated text remains a draft.
+- Use `python -m pytest tests/test_integration.py -q` for the focused offline
+  demonstration. It uses a synthetic questionnaire and fake Anthropic responses
+  to check that the Excel scorecard and gap register and the Word memo are
+  written. The ordinary launcher uses the configured model when an assessment
+  starts. Live model accuracy, provider availability and tenant operation
+  require separate tests.
 
 ## Security
 
@@ -291,7 +304,9 @@ Tests block outbound network access and use real loopback connections for the lo
 - **Console progress:** each run prints the backend in use, the extracted vendor profile, the agents selected, the number of findings per agent, and the RAG rating per framework.
 - **Incomplete answers stop the run.** Both backends validate completion and all supported content blocks. A truncated answer, unsupported tool content, contradictory Agent SDK result, or invalid complete JSON cannot be salvaged into an ordinary scorecard. Full JSON fences and existing object/list/wrapper shapes remain supported.
 - **Review flags in the outputs:** findings whose model output had to be coerced carry `[HUMAN REVIEW REQUIRED]` in the evidence column; filter the gap register on that text before relying on the results.
-- **Failures are loud:** an API error, a Claude Code error (not signed in, rate limit, billing), an unparseable model response or an unsupported input file stops the run with an explanatory error; no partial report is written.
+- **Failures are loud:** an API error, a Claude Code error (not signed in, rate limit, billing), an unparseable model response or an unsupported input file stops the run before
+  it writes new reports. The output writers run in sequence. A filesystem write
+  failure may leave files from earlier writers in the output directory.
 - **Not yet logged:** raw prompts, model responses and model IDs per run are not stored, so a run cannot be replayed (AUDIT-CRITERIA.md, G-6).
 
 ## Sample files included
