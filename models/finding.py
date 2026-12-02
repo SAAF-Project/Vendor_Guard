@@ -3,7 +3,7 @@ from pydantic import BaseModel, model_validator
 
 
 VALID_SEVERITIES = ["Critical", "High", "Medium", "Low", "Info"]
-VALID_STATUSES = ["Compliant", "Gap", "Partial", "Not Applicable"]
+VALID_STATUSES = ["Compliant", "Gap", "Partial", "Not Applicable", "Not Assessed"]
 
 SEVERITY_ALIASES = {
     "informational": "Info",
@@ -27,7 +27,7 @@ STATUS_ALIASES = {
     "partially compliant": "Partial",
     "partially met": "Partial",
     "not applicable": "Not Applicable",
-    "not assessed": "Not Applicable",
+    "not assessed": "Not Assessed",
     "n/a": "Not Applicable",
     "na": "Not Applicable",
     "met": "Compliant",
@@ -71,7 +71,7 @@ class Finding(BaseModel):
     framework: str
     control_id: str
     control_name: str
-    status: Literal["Compliant", "Gap", "Partial", "Not Applicable"]
+    status: Literal["Compliant", "Gap", "Partial", "Not Applicable", "Not Assessed"]
     severity: Literal["Critical", "High", "Medium", "Low", "Info"]
     evidence: str
     recommendation: str
