@@ -26,6 +26,13 @@ jobs:
           python -m pip check
       - name: Run synthetic tests with provider and outbound-network guards
         run: python -m pytest tests/ -q --junitxml=test-results.xml
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        if: matrix.python == '3.12'
+        with:
+          node-version: '24'
+      - name: Run synthetic result rendering tests
+        if: matrix.python == '3.12'
+        run: node --test webui/tests/results.test.cjs
       - name: Build the local Copilot package without importing it into a tenant
         run: python copilot_studio/build.py --out "${RUNNER_TEMP}/vendor-guard-copilot"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

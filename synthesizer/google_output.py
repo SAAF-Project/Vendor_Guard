@@ -8,13 +8,14 @@ import csv
 import html
 from pathlib import Path
 from models.finding import Finding, VendorProfile
-from synthesizer.memo import DRAFT_NOTICE
+from synthesizer.memo import DRAFT_NOTICE, coverage_notice
 from synthesizer.sanitize import csv_safe
 
 RAG_COLORS = {
     "Red": "#FF6B6B",
     "Amber": "#FFD93D",
     "Green": "#6BCB77",
+    "Not Assessed": "#E0E0E0",
 }
 
 SEVERITY_COLORS = {
@@ -30,6 +31,7 @@ STATUS_COLORS = {
     "Partial": "#FFD93D",
     "Compliant": "#6BCB77",
     "Not Applicable": "#E0E0E0",
+    "Not Assessed": "#E0E0E0",
 }
 
 
@@ -37,7 +39,7 @@ def write_scorecard_csv(scorecard: dict, output_path: Path):
     """RAG scorecard as CSV — importable into Google Sheets."""
     with open(output_path, "w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
-        writer.writerow(["Framework", "RAG Status", "Total Controls", "Gaps", "Critical", "High", "Partial"])
+        writer.writerow(["Framework", "RAG Status", "Total Controls", "Gaps", "Critical", "High", "Partial", "Not Assessed"])
         for framework, data in scorecard.items():
             writer.writerow([
                 csv_safe(framework),
@@ -47,6 +49,7 @@ def write_scorecard_csv(scorecard: dict, output_path: Path):
                 data.get("critical", 0),
                 data.get("high", 0),
                 data.get("partial", 0),
+                data.get("not_assessed", 0),
             ])
 
 
@@ -91,6 +94,7 @@ def write_audit_memo_html(
             <td style="text-align:center">{data.get('critical', 0)}</td>
             <td style="text-align:center">{data.get('high', 0)}</td>
             <td style="text-align:center">{data.get('partial', 0)}</td>
+            <td style="text-align:center">{data.get('not_assessed', 0)}</td>
         </tr>"""
 
     # Build findings table rows
@@ -123,6 +127,8 @@ def write_audit_memo_html(
         else:
             memo_html += f"<p>{html.escape(stripped)}</p>\n"
 
+    notice = coverage_notice(scorecard)
+    coverage_html = f'<p class="draft"><strong>{html.escape(notice)}</strong></p>' if notice else ""
     doc = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -146,6 +152,7 @@ def write_audit_memo_html(
 
 <h1>Vendor Risk Assessment: {html.escape(profile.name)}</h1>
 <p class="draft"><strong>{html.escape(DRAFT_NOTICE)}</strong></p>
+{coverage_html}
 <div class="meta">
   <strong>Sector:</strong> {html.escape(profile.sector)} &nbsp;|&nbsp;
   <strong>Services:</strong> {html.escape(", ".join(profile.services))} &nbsp;|&nbsp;
@@ -158,7 +165,7 @@ def write_audit_memo_html(
   <thead>
     <tr>
       <th>Framework</th><th>RAG Status</th><th>Total Controls</th>
-      <th>Gaps</th><th>Critical</th><th>High</th><th>Partial</th>
+      <th>Gaps</th><th>Critical</th><th>High</th><th>Partial</th><th>Not Assessed</th>
     </tr>
   </thead>
   <tbody>{scorecard_rows}</tbody>

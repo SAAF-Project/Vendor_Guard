@@ -1,6 +1,11 @@
+import csv
 import json
 from pathlib import Path
 from unittest.mock import MagicMock, patch
+
+import pytest
+from docx import Document
+from openpyxl import load_workbook
 
 
 PROFILE_RESPONSE = {
@@ -46,7 +51,8 @@ def make_mock_response(data):
     return mock_msg
 
 
-def test_full_pipeline(tmp_path, mocker):
+@pytest.mark.parametrize("unassessed", [False, True])
+def test_full_pipeline(tmp_path, mocker, unassessed):
     """End-to-end: questionnaire file in, three output files out."""
     questionnaire = tmp_path / "vendor_q.txt"
     questionnaire.write_text("Vendor: TestVendor B.V.\nISO 27001: Certified\nMFA: Yes")
@@ -61,7 +67,12 @@ def test_full_pipeline(tmp_path, mocker):
         if "orchestrator" in system.lower() or "vendor profile" in system.lower() or "applicable_frameworks" in system:
             return make_mock_response(PROFILE_RESPONSE)
         if "DORA" in system or "resilience" in system.lower() or "digital operational resilience" in system.lower():
-            return make_mock_response(RESILIENCE_FINDINGS)
+            findings = (
+                [{**entry, "status": "not assessed", "evidence": "Control documentation was unavailable."}
+                 for entry in RESILIENCE_FINDINGS]
+                if unassessed else RESILIENCE_FINDINGS
+            )
+            return make_mock_response(findings)
         # default: security agent
         return make_mock_response(SECURITY_FINDINGS)
 
@@ -82,3 +93,24 @@ def test_full_pipeline(tmp_path, mocker):
     assert (tmp_path / "scorecard.xlsx").exists()
     assert (tmp_path / "gap_register.xlsx").exists()
     assert (tmp_path / "audit_memo.docx").exists()
+
+    with outputs["scorecard_csv"].open(newline="", encoding="utf-8") as file:
+        score = next(row for row in csv.DictReader(file) if row["Framework"] == "DORA")
+    with outputs["gap_register_csv"].open(newline="", encoding="utf-8") as file:
+        finding = next(row for row in csv.DictReader(file) if row["Control ID"] == "Art.9")
+    expected = "Not Assessed" if unassessed else "Green"
+    assert score["RAG Status"] == expected
+    assert score["Not Assessed"] == str(int(unassessed))
+    assert finding["Status"] == ("Not Assessed" if unassessed else "Compliant")
+
+    workbook = load_workbook(outputs["scorecard_xlsx"], read_only=True)
+    try:
+        row = next(row for row in workbook.active.values if row[0] == "DORA")
+        assert (row[1], row[-1]) == (expected, int(unassessed))
+    finally:
+        workbook.close()
+
+    notice = "Explicitly not assessed controls: 1."
+    memo = "\n".join(paragraph.text for paragraph in Document(outputs["memo_docx"]).paragraphs)
+    assert (notice in memo) is unassessed
+    assert (notice in outputs["memo_html"].read_text()) is unassessed

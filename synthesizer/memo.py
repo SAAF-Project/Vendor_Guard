@@ -28,6 +28,7 @@ Write a professional audit memo with these sections:
 4. Recommendations (numbered list, prioritized by severity)
 5. Conclusion
 
+Keep explicit Not Assessed controls separate from Not Applicable controls and completed findings.
 Use formal audit language. Reference specific control IDs and framework names. Do not use em-dashes.
 """
 
@@ -42,8 +43,20 @@ def _findings_summary(findings: list[Finding]) -> str:
 def _scorecard_summary(scorecard: dict) -> str:
     lines = []
     for fw, data in scorecard.items():
-        lines.append(f"{fw}: {data['rag']} (gaps: {data.get('gaps', 0)}, critical: {data.get('critical', 0)})")
+        lines.append(
+            f"{fw}: {data['rag']} (gaps: {data.get('gaps', 0)}, critical: {data.get('critical', 0)}, "
+            f"not assessed: {data.get('not_assessed', 0)})"
+        )
     return "\n".join(lines)
+
+
+def coverage_notice(scorecard: dict) -> str:
+    if not scorecard:
+        return "No controls were returned for assessment."
+    missing = sum(data.get("not_assessed", 0) for data in scorecard.values())
+    if missing:
+        return f"Explicitly not assessed controls: {missing}. Review the open evidence before relying on this draft."
+    return ""
 
 
 def draft_memo_text(
@@ -76,6 +89,9 @@ def write_audit_memo(
     doc = Document()
     doc.add_heading(f"Vendor Risk Assessment: {profile.name}", 0)
     doc.add_paragraph().add_run(DRAFT_NOTICE).bold = True
+    notice = coverage_notice(scorecard)
+    if notice:
+        doc.add_paragraph().add_run(notice).bold = True
     doc.add_heading("Audit Memo", level=1)
 
     for line in memo_text.split("\n"):

@@ -8,6 +8,7 @@ RAG_FILLS = {
     "Red":   PatternFill(start_color="FF6B6B", end_color="FF6B6B", fill_type="solid"),
     "Amber": PatternFill(start_color="FFD93D", end_color="FFD93D", fill_type="solid"),
     "Green": PatternFill(start_color="6BCB77", end_color="6BCB77", fill_type="solid"),
+    "Not Assessed": PatternFill(start_color="E0E0E0", end_color="E0E0E0", fill_type="solid"),
 }
 
 SEVERITY_FILLS = {
@@ -35,7 +36,7 @@ def write_scorecard(scorecard: dict, output_path: Path):
     ws = wb.active
     ws.title = "Risk Scorecard"
 
-    headers = ["Framework", "RAG Status", "Total Controls", "Gaps", "Critical", "High", "Partial"]
+    headers = ["Framework", "RAG Status", "Total Controls", "Gaps", "Critical", "High", "Partial", "Not Assessed"]
     _style_header(ws, 1, headers)
 
     for row, (framework, data) in enumerate(scorecard.items(), start=2):
@@ -47,6 +48,7 @@ def write_scorecard(scorecard: dict, output_path: Path):
         ws.cell(row=row, column=5, value=data.get("critical", 0))
         ws.cell(row=row, column=6, value=data.get("high", 0))
         ws.cell(row=row, column=7, value=data.get("partial", 0))
+        ws.cell(row=row, column=8, value=data.get("not_assessed", 0))
 
     for col in ws.columns:
         ws.column_dimensions[col[0].column_letter].width = 20
