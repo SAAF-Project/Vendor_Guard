@@ -337,7 +337,7 @@ Dependencies are installed before execution (see *Setup*). A text search for com
 ## Maintainer, licence and plan
 
 - **Maintainer(s):** TODO(owner): name the maintainer(s) and the developer + auditor team; also fill in the *Maintainer(s)* field in `AUDIT-CRITERIA.md`.
-- **Licence:** no LICENSE file is present. Rights holders must determine and record the applicable licence; this PR does not make that decision or assign it to an unconfirmed entity.
+- **Licence:** The [MIT licence](LICENSE) covers Mathijs Schouten’s own contributions. Other authors retain their rights.
 - **Plan:** [`plans/hackathon-2/robeminem94-vendor-guard.md`](https://github.com/SAAF-Project/SAAF-Project/blob/main/plans/hackathon-2/robeminem94-vendor-guard.md) in SAAF-Project.
 
 ## Current technical evidence
