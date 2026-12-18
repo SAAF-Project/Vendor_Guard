@@ -164,7 +164,7 @@ requests, live Claude Code processes or Copilot tenant operations in this rechec
 
 The new manifest is validated by the existing Living Map rules with
 `confirmed: false`. This indicates proposed metadata, not an accepted owner or
-runtime-enforced mandate. Existing gaps G-1 through G-14 remain open. See [LICENSE](LICENSE) for the scope of the MIT grant.
+runtime-enforced mandate. Existing gaps G-1 through G-14 remain open. See [LICENSE](LICENSE) for the MIT terms and [NOTICE.md](NOTICE.md) for their scope.
 A private security reporting contact still needs confirmation.
 
 Response-completeness evidence is separate from semantic coverage: the regression
